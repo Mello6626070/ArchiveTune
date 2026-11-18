@@ -19,10 +19,12 @@ import androidx.compose.animation.shrinkOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,9 +51,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.screens.OptionStats
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
+import moe.rukamori.archivetune.watchdogs.SkewedParallelogramShape
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import java.util.Locale
 
 @Composable
 fun <E> ChipsRow(
@@ -62,6 +70,8 @@ fun <E> ChipsRow(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     icons: Map<E, Int> = emptyMap(),
 ) {
+    val chipShape = remember { SkewedParallelogramShape(WatchDogsTokens.SkewAngleDegrees) }
+
     Row(
         modifier =
             modifier
@@ -78,7 +88,16 @@ fun <E> ChipsRow(
             FilterChip(
                 selected = isSelected,
                 onClick = { onValueUpdate(value) },
-                label = { Text(label) },
+                modifier = Modifier.defaultMinSize(minHeight = 40.dp),
+                label = {
+                    Text(
+                        text = label.uppercase(Locale.US),
+                        fontFamily = BarlowCondensedFontFamily,
+                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                        fontSize = 12.sp,
+                        letterSpacing = 0.6.sp,
+                    )
+                },
                 leadingIcon = {
                     if (isSelected) {
                         Icon(
@@ -94,11 +113,20 @@ fun <E> ChipsRow(
                         )
                     }
                 },
-                shape = RoundedCornerShape(16.dp),
-                border = null,
+                shape = chipShape,
+                border =
+                    BorderStroke(
+                        width = WatchDogsTokens.PanelBorderWidth,
+                        color = if (isSelected) WatchDogsTokens.DedSecMint else WatchDogsTokens.BorderStroke,
+                    ),
                 colors =
                     FilterChipDefaults.filterChipColors(
-                        containerColor = containerColor,
+                        containerColor = WatchDogsTokens.PanelFill,
+                        labelColor = WatchDogsTokens.HudWhite,
+                        iconColor = WatchDogsTokens.CtOsCyan,
+                        selectedContainerColor = WatchDogsTokens.DedSecMint,
+                        selectedLabelColor = WatchDogsTokens.DedSecMintDarkText,
+                        selectedLeadingIconColor = WatchDogsTokens.DedSecMintDarkText,
                     ),
             )
 
@@ -140,6 +168,7 @@ fun <Int> ChoiceChipsRow(
                     expanded = !expanded
                     expandIconDegree -= 180
                 },
+                modifier = Modifier.defaultMinSize(minHeight = 40.dp),
                 label = {
                     Text(
                         text =
@@ -148,7 +177,11 @@ fun <Int> ChoiceChipsRow(
                                 OptionStats.MONTHS -> stringResource(id = R.string.months)
                                 OptionStats.YEARS -> stringResource(id = R.string.years)
                                 OptionStats.CONTINUOUS -> stringResource(id = R.string.continuous)
-                            },
+                            }.uppercase(Locale.US),
+                        fontFamily = BarlowCondensedFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        letterSpacing = 0.6.sp,
                     )
                 },
                 trailingIcon = {
@@ -158,12 +191,13 @@ fun <Int> ChoiceChipsRow(
                         modifier = Modifier.graphicsLayer(rotationZ = rotationAnimation),
                     )
                 },
-                shape = RoundedCornerShape(16.dp),
-                border = null,
+                shape = RoundedCornerShape(2.dp),
+                border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
                 colors =
                     AssistChipDefaults.assistChipColors(
-                        containerColor = containerColor,
-                        labelColor = MaterialTheme.colorScheme.onSurface,
+                        containerColor = WatchDogsTokens.PanelFill,
+                        labelColor = WatchDogsTokens.HudWhite,
+                        trailingIconContentColor = WatchDogsTokens.CtOsCyan,
                     ),
             )
 
@@ -208,16 +242,33 @@ fun <Int> ChoiceChipsRow(
                 chips.forEach { (value, label) ->
                     Spacer(Modifier.width(8.dp))
 
+                    val isChipSelected = currentValue == value
                     FilterChip(
-                        label = { Text(label) },
-                        selected = currentValue == value,
+                        label = {
+                            Text(
+                                text = label.uppercase(Locale.US),
+                                fontFamily = BarlowCondensedFontFamily,
+                                fontWeight = if (isChipSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                                fontSize = 12.sp,
+                                letterSpacing = 0.6.sp,
+                            )
+                        },
+                        selected = isChipSelected,
+                        modifier = Modifier.defaultMinSize(minHeight = 40.dp),
                         colors =
                             FilterChipDefaults.filterChipColors(
-                                containerColor = containerColor,
+                                containerColor = WatchDogsTokens.PanelFill,
+                                labelColor = WatchDogsTokens.HudWhite,
+                                selectedContainerColor = WatchDogsTokens.DedSecMint,
+                                selectedLabelColor = WatchDogsTokens.DedSecMintDarkText,
                             ),
                         onClick = { onValueUpdate(value) },
-                        shape = RoundedCornerShape(16.dp),
-                        border = null,
+                        shape = RoundedCornerShape(2.dp),
+                        border =
+                            BorderStroke(
+                                width = WatchDogsTokens.PanelBorderWidth,
+                                color = if (isChipSelected) WatchDogsTokens.DedSecMint else WatchDogsTokens.BorderStroke,
+                            ),
                     )
                 }
             }

@@ -36,6 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.ThumbnailCornerRadius
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import kotlin.random.Random
 
 @Composable
@@ -44,7 +45,7 @@ fun PlayingIndicator(
     modifier: Modifier = Modifier,
     bars: Int = 3,
     barWidth: Dp = 4.dp,
-    cornerRadius: Dp = ThumbnailCornerRadius,
+    cornerRadius: Dp = 0.dp,
 ) {
     val animatables =
         remember {
@@ -93,7 +94,7 @@ fun PlayingIndicatorBox(
     modifier: Modifier = Modifier,
     isActive: Boolean,
     playWhenReady: Boolean,
-    color: Color = LocalContentColor.current,
+    color: Color = WatchDogsTokens.DedSecMint,
 ) {
     AnimatedVisibility(
         visible = isActive,

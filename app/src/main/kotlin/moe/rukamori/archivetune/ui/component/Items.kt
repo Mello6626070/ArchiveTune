@@ -19,8 +19,10 @@ import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
@@ -70,9 +72,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -131,8 +137,11 @@ import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.playback.queues.LocalAlbumRadio
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import moe.rukamori.archivetune.ui.theme.extractThemeColor
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.watchDogsCornerPlusMarkers
 import moe.rukamori.archivetune.ui.utils.YtimgResizePolicy
 import moe.rukamori.archivetune.ui.utils.getNextFallbackUrl
 import moe.rukamori.archivetune.ui.utils.preferredThumbnailRatio
@@ -158,21 +167,21 @@ inline fun ListItem(
 ) {
     val titleColor =
         if (isActive) {
-            MaterialTheme.colorScheme.onSecondaryContainer
+            WatchDogsTokens.HudWhite
         } else {
-            MaterialTheme.colorScheme.onSurface
+            WatchDogsTokens.HudWhite
         }
     val subtitleContentColor =
         if (isActive) {
-            MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
+            WatchDogsTokens.DedSecMint
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            WatchDogsTokens.OnSurfaceMuted
         }
     val trailingContentColor =
         if (isActive) {
-            MaterialTheme.colorScheme.onSecondaryContainer
+            WatchDogsTokens.CtOsCyan
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            WatchDogsTokens.OnSurfaceMuted
         }
 
     Row(
@@ -181,16 +190,28 @@ inline fun ListItem(
             modifier
                 .focusable()
                 .height(ListItemHeight)
-                .padding(horizontal = 8.dp)
-                .then(
+                .background(
                     if (isActive && showActiveContainer) {
-                        Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                        WatchDogsTokens.PanelElevatedFill
                     } else {
-                        Modifier
+                        WatchDogsTokens.PanelFill.copy(alpha = 0.72f)
                     },
-                ),
+                ).drawBehind {
+                    val strokePx = 1.dp.toPx()
+                    drawLine(
+                        color = WatchDogsTokens.BorderStroke,
+                        start = Offset(0f, size.height - strokePx * 0.5f),
+                        end = Offset(size.width, size.height - strokePx * 0.5f),
+                        strokeWidth = strokePx,
+                    )
+                    if (isActive && showActiveContainer) {
+                        drawRect(
+                            color = WatchDogsTokens.CtOsCyan,
+                            topLeft = Offset.Zero,
+                            size = Size(3.dp.toPx(), size.height),
+                        )
+                    }
+                }.padding(horizontal = 8.dp),
     ) {
         Box(Modifier.padding(8.dp), contentAlignment = Alignment.Center) { thumbnailContent() }
         Column(
@@ -270,20 +291,27 @@ fun GridItem(
     thumbnailContent: @Composable BoxWithConstraintsScope.() -> Unit,
     thumbnailRatio: Float = 1f,
     fillMaxWidth: Boolean = false,
+    isActive: Boolean = false,
 ) {
+    val containerColor = if (isActive) WatchDogsTokens.HudWhite else WatchDogsTokens.PanelFill
+    val borderColor = if (isActive) WatchDogsTokens.HudWhite else WatchDogsTokens.BorderStroke
+    val contentInk = if (isActive) WatchDogsTokens.DarkInk else WatchDogsTokens.HudWhite
+    val markerColor = if (isActive) WatchDogsTokens.CtOsCyan else WatchDogsTokens.SignalOrange
+
     Column(
         modifier =
-            if (fillMaxWidth) {
-                modifier
-                    .focusable()
-                    .padding(12.dp)
-                    .fillMaxWidth()
-            } else {
-                modifier
-                    .focusable()
-                    .padding(12.dp)
-                    .width(GridThumbnailHeight * thumbnailRatio)
-            },
+            (
+                if (fillMaxWidth) {
+                    modifier.fillMaxWidth()
+                } else {
+                    modifier.width(GridThumbnailHeight * thumbnailRatio)
+                }
+            ).focusable()
+                .padding(4.dp)
+                .background(containerColor, RectangleShape)
+                .border(WatchDogsTokens.PanelBorderWidth, borderColor, RectangleShape)
+                .watchDogsCornerPlusMarkers(markerColor = markerColor, markerSize = 5.dp, inset = 4.dp)
+                .padding(8.dp),
     ) {
         BoxWithConstraints(
             contentAlignment = Alignment.Center,
@@ -299,7 +327,9 @@ fun GridItem(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        title()
+        CompositionLocalProvider(LocalContentColor provides contentInk) {
+            title()
+        }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             badges()
@@ -318,13 +348,16 @@ fun GridItem(
     thumbnailContent: @Composable BoxWithConstraintsScope.() -> Unit,
     thumbnailRatio: Float = 1f,
     fillMaxWidth: Boolean = false,
+    isActive: Boolean = false,
 ) = GridItem(
     modifier = modifier,
     title = {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyLarge,
+            fontFamily = BarlowCondensedFontFamily,
             fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            color = if (isActive) WatchDogsTokens.DarkInk else WatchDogsTokens.HudWhite,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Start,
@@ -334,8 +367,8 @@ fun GridItem(
     subtitle = {
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.secondary,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (isActive) WatchDogsTokens.CtOsCyanDark else WatchDogsTokens.OnSurfaceMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -343,6 +376,7 @@ fun GridItem(
     thumbnailContent = thumbnailContent,
     thumbnailRatio = thumbnailRatio,
     fillMaxWidth = fillMaxWidth,
+    isActive = isActive,
 )
 
 @Composable
@@ -506,6 +540,7 @@ fun SongGridItem(
         }
     },
     fillMaxWidth = fillMaxWidth,
+    isActive = isActive,
     modifier = modifier,
 )
 
@@ -745,6 +780,7 @@ fun AlbumGridItem(
         )
     },
     fillMaxWidth = fillMaxWidth,
+    isActive = isActive,
     modifier = modifier,
 )
 
@@ -922,41 +958,34 @@ fun LibraryPinnedCollectionTile(
     accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = RoundedCornerShape(2.dp),
+        colors = CardDefaults.cardColors(containerColor = WatchDogsTokens.PanelFill),
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         modifier = modifier,
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            colors =
-                                listOf(
-                                    accentColor.copy(alpha = 0.28f),
-                                    MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    MaterialTheme.colorScheme.surfaceContainerLow,
-                                ),
-                        ),
-                    ),
+                    .background(WatchDogsTokens.PanelFill),
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(14.dp),
             ) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.76f),
-                    shape = CircleShape,
+                    color = WatchDogsTokens.TelemetryFill,
+                    shape = RoundedCornerShape(2.dp),
+                    border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
                 ) {
                     Icon(
                         painter = painterResource(iconRes),
                         contentDescription = null,
                         tint = accentColor,
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(10.dp),
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -991,41 +1020,17 @@ private const val LibraryCardGlowSpotAlpha = 0.96f
 fun LibraryPlaylistFeatureCard(
     playlist: Playlist,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(26.dp),
+    shape: Shape = RoundedCornerShape(2.dp),
     autoPlaylist: Boolean = false,
     trailingContent: @Composable RowScope.() -> Unit = {},
 ) {
     val subtitleText = playlistCountText(playlist = playlist, autoPlaylist = autoPlaylist)
     val thumbnailSize = LibraryCardThumbnailSize
-    val thumbnailShape = RoundedCornerShape(18.dp)
-    val context = LocalContext.current
-    val primaryThumbnailUrl = playlist.thumbnails.getOrNull(0)
-    var extractedGlowColor by remember(primaryThumbnailUrl) { mutableStateOf(Color.Transparent) }
-    val glowColor by animateColorAsState(
-        targetValue = extractedGlowColor,
-        animationSpec = tween(400),
-        label = "playlistItemGlow",
-    )
-    LaunchedEffect(primaryThumbnailUrl) {
-        if (primaryThumbnailUrl == null) return@LaunchedEffect
-        val bitmap =
-            runCatching {
-                context.imageLoader
-                    .execute(
-                        ImageRequest
-                            .Builder(context)
-                            .data(primaryThumbnailUrl)
-                            .size(PlayerColorExtractor.Config.IMAGE_SIZE, PlayerColorExtractor.Config.IMAGE_SIZE)
-                            .allowHardware(false)
-                            .build(),
-                    ).image
-                    ?.toBitmap()
-            }.getOrNull() ?: return@LaunchedEffect
-        extractedGlowColor = withContext(Dispatchers.Default) { bitmap.extractThemeColor() }
-    }
+    val thumbnailShape = RectangleShape
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = WatchDogsTokens.PanelFill),
         shape = shape,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         modifier = modifier,
     ) {
         Row(
@@ -1039,13 +1044,7 @@ fun LibraryPlaylistFeatureCard(
                 modifier =
                     Modifier
                         .size(thumbnailSize)
-                        .shadow(
-                            elevation = LibraryCardGlowElevation,
-                            shape = thumbnailShape,
-                            clip = false,
-                            ambientColor = glowColor.copy(alpha = LibraryCardGlowAmbientAlpha),
-                            spotColor = glowColor.copy(alpha = LibraryCardGlowSpotAlpha),
-                        ),
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, thumbnailShape),
             ) {
                 PlaylistThumbnail(
                     thumbnails = playlist.thumbnails,
@@ -1096,7 +1095,7 @@ fun LibraryPlaylistFeatureCard(
 fun LibraryAlbumSpotlightCard(
     album: Album,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(26.dp),
+    shape: Shape = RoundedCornerShape(2.dp),
     isActive: Boolean = false,
     isPlaying: Boolean = false,
     onPlay: (() -> Unit)? = null,
@@ -1107,41 +1106,17 @@ fun LibraryAlbumSpotlightCard(
             album.artists.joinToString { it.name },
             pluralStringResource(R.plurals.n_song, album.album.songCount, album.album.songCount),
         )
-    val context = LocalContext.current
-    var extractedGlowColor by remember(album.album.thumbnailUrl) { mutableStateOf(Color.Transparent) }
-    val glowColor by animateColorAsState(
-        targetValue = extractedGlowColor,
-        animationSpec = tween(400),
-        label = "albumItemGlow",
-    )
-    LaunchedEffect(album.album.thumbnailUrl) {
-        val url = album.album.thumbnailUrl ?: return@LaunchedEffect
-        val bitmap =
-            runCatching {
-                context.imageLoader
-                    .execute(
-                        ImageRequest
-                            .Builder(context)
-                            .data(url)
-                            .size(PlayerColorExtractor.Config.IMAGE_SIZE, PlayerColorExtractor.Config.IMAGE_SIZE)
-                            .allowHardware(false)
-                            .build(),
-                    ).image
-                    ?.toBitmap()
-            }.getOrNull() ?: return@LaunchedEffect
-        extractedGlowColor = withContext(Dispatchers.Default) { bitmap.extractThemeColor() }
-    }
-
     Card(
         shape = shape,
         colors =
             CardDefaults.cardColors(
-                containerColor =
-                    if (isActive) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    },
+                containerColor = if (isActive) WatchDogsTokens.HudWhite else WatchDogsTokens.PanelFill,
+                contentColor = if (isActive) WatchDogsTokens.DarkInk else WatchDogsTokens.HudWhite,
+            ),
+        border =
+            BorderStroke(
+                width = WatchDogsTokens.PanelBorderWidth,
+                color = if (isActive) WatchDogsTokens.HudWhite else WatchDogsTokens.BorderStroke,
             ),
         modifier = modifier,
     ) {
@@ -1156,19 +1131,13 @@ fun LibraryAlbumSpotlightCard(
                 modifier =
                     Modifier
                         .size(LibraryCardThumbnailSize)
-                        .shadow(
-                            elevation = LibraryCardGlowElevation,
-                            shape = RoundedCornerShape(18.dp),
-                            clip = false,
-                            ambientColor = glowColor.copy(alpha = LibraryCardGlowAmbientAlpha),
-                            spotColor = glowColor.copy(alpha = LibraryCardGlowSpotAlpha),
-                        ),
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, RectangleShape),
             ) {
                 LocalThumbnail(
                     thumbnailUrl = album.album.thumbnailUrl,
                     isActive = isActive,
                     isPlaying = isPlaying,
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RectangleShape,
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (onPlay != null) {
@@ -1218,36 +1187,13 @@ fun LibraryAlbumSpotlightCard(
 fun LibraryArtistSpotlightCard(
     artist: Artist,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(26.dp),
+    shape: Shape = RoundedCornerShape(2.dp),
     trailingContent: @Composable RowScope.() -> Unit = {},
 ) {
-    val context = LocalContext.current
-    var extractedGlowColor by remember(artist.artist.thumbnailUrl) { mutableStateOf(Color.Transparent) }
-    val glowColor by animateColorAsState(
-        targetValue = extractedGlowColor,
-        animationSpec = tween(400),
-        label = "artistItemGlow",
-    )
-    LaunchedEffect(artist.artist.thumbnailUrl) {
-        val url = artist.artist.thumbnailUrl ?: return@LaunchedEffect
-        val bitmap =
-            runCatching {
-                context.imageLoader
-                    .execute(
-                        ImageRequest
-                            .Builder(context)
-                            .data(url)
-                            .size(PlayerColorExtractor.Config.IMAGE_SIZE, PlayerColorExtractor.Config.IMAGE_SIZE)
-                            .allowHardware(false)
-                            .build(),
-                    ).image
-                    ?.toBitmap()
-            }.getOrNull() ?: return@LaunchedEffect
-        extractedGlowColor = withContext(Dispatchers.Default) { bitmap.extractThemeColor() }
-    }
     Card(
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = WatchDogsTokens.PanelFill),
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         modifier = modifier,
     ) {
         Row(
@@ -1261,19 +1207,13 @@ fun LibraryArtistSpotlightCard(
                 modifier =
                     Modifier
                         .size(LibraryCardThumbnailSize)
-                        .shadow(
-                            elevation = LibraryCardGlowElevation,
-                            shape = CircleShape,
-                            clip = false,
-                            ambientColor = glowColor.copy(alpha = LibraryCardGlowAmbientAlpha),
-                            spotColor = glowColor.copy(alpha = LibraryCardGlowSpotAlpha),
-                        ),
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, RectangleShape),
             ) {
                 LocalThumbnail(
                     thumbnailUrl = artist.artist.thumbnailUrl,
                     isActive = false,
                     isPlaying = false,
-                    shape = CircleShape,
+                    shape = RectangleShape,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -1564,6 +1504,7 @@ fun YouTubeGridItem(
         },
         thumbnailRatio = resolvedThumbnailRatio,
         fillMaxWidth = fillMaxWidth,
+        isActive = isActive,
         modifier = modifier,
     )
 }
@@ -1594,6 +1535,7 @@ fun LocalSongsGrid(
         )
     },
     fillMaxWidth = fillMaxWidth,
+    isActive = isActive,
     modifier = modifier,
 )
 
@@ -1623,6 +1565,7 @@ fun LocalArtistsGrid(
         )
     },
     fillMaxWidth = fillMaxWidth,
+    isActive = isActive,
     modifier = modifier,
 )
 
@@ -1652,6 +1595,7 @@ fun LocalAlbumsGrid(
         )
     },
     fillMaxWidth = fillMaxWidth,
+    isActive = isActive,
     modifier = modifier,
 )
 
@@ -2065,14 +2009,14 @@ fun BoxScope.OverlayPlayButton(visible: Boolean) {
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = ActiveBoxAlpha)),
+                    .size(38.dp)
+                    .background(WatchDogsTokens.SlateCanvas.copy(alpha = 0.86f), RoundedCornerShape(2.dp))
+                    .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan, RoundedCornerShape(2.dp)),
         ) {
             Icon(
                 painter = painterResource(R.drawable.play),
                 contentDescription = null,
-                tint = Color.White,
+                tint = WatchDogsTokens.HudWhite,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -2091,21 +2035,21 @@ fun BoxScope.AlbumPlayButton(
         modifier =
             Modifier
                 .align(Alignment.BottomEnd)
-                .padding(8.dp),
+                .padding(6.dp),
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = ActiveBoxAlpha))
+                    .size(38.dp)
+                    .background(WatchDogsTokens.SlateCanvas.copy(alpha = 0.88f), RoundedCornerShape(2.dp))
+                    .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan, RoundedCornerShape(2.dp))
                     .clickable(onClick = onClick),
         ) {
             Icon(
                 painter = painterResource(R.drawable.play),
                 contentDescription = null,
-                tint = Color.White,
+                tint = WatchDogsTokens.HudWhite,
             )
         }
     }

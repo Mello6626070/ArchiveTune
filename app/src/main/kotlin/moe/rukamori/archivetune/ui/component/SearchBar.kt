@@ -10,6 +10,7 @@ package moe.rukamori.archivetune.ui.component
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -61,6 +62,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.takeOrElse
@@ -85,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import moe.rukamori.archivetune.constants.AppBarHeight
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import kotlin.math.max
 
 @ExperimentalMaterial3Api
@@ -119,7 +122,7 @@ fun TopSearch(
     )
 
     val defaultInputFieldShape = SearchBarDefaults.inputFieldShape
-    val defaultFullScreenShape = SearchBarDefaults.fullScreenShape
+    val defaultFullScreenShape = RectangleShape
     val animatedShape by remember {
         derivedStateOf {
             when {
@@ -194,14 +197,15 @@ fun TopSearch(
                 Modifier
                     .fillMaxWidth()
                     .height(topInset + AppBarHeight)
-                    .background(color = MaterialTheme.colorScheme.surface),
+                    .background(color = WatchDogsTokens.SlateCanvas),
         )
 
         Surface(
             shape = animatedShape,
-            color = colors.containerColor,
-            contentColor = contentColorFor(colors.containerColor),
-            tonalElevation = tonalElevation,
+            color = WatchDogsTokens.PanelFill,
+            contentColor = WatchDogsTokens.HudWhite,
+            border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+            tonalElevation = 0.dp,
             modifier =
                 Modifier
                     .padding(
@@ -240,7 +244,7 @@ fun TopSearch(
 
                 if (animationProgress > 0) {
                     Column(Modifier.alpha(animationProgress)) {
-                        HorizontalDivider(color = colors.dividerColor)
+                        HorizontalDivider(color = WatchDogsTokens.CtOsCyan)
                         content()
                     }
                 }
@@ -375,7 +379,7 @@ private fun TextRange.coerceInText(textLength: Int): TextRange =
 
 // Measurement specs
 val InputFieldHeight = 48.dp
-private val SearchBarCornerRadius: Dp = InputFieldHeight / 2
+private val SearchBarCornerRadius: Dp = 2.dp
 internal val SearchBarVerticalPadding: Dp = 8.dp
 internal val SearchBarHorizontalPadding: Dp = 12.dp
 val SearchBarIconOffsetX: Dp = 4.dp

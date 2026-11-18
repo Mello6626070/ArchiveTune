@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.component
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -70,6 +73,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 
 @Composable
 fun DefaultDialog(
@@ -98,13 +102,23 @@ fun DefaultDialog(
         ) {
             Surface(
                 modifier = Modifier.heightIn(max = maxHeight),
-                shape = AlertDialogDefaults.shape,
-                color = AlertDialogDefaults.containerColor,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
+                shape = RoundedCornerShape(2.dp),
+                color = WatchDogsTokens.PanelFill,
+                contentColor = WatchDogsTokens.HudWhite,
+                border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+                tonalElevation = 0.dp,
             ) {
-                Column(
-                    modifier = modifier.padding(24.dp),
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .background(WatchDogsTokens.CtOsCyan),
+                    )
+                    Column(
+                        modifier = modifier.padding(24.dp),
+                    ) {
                     val bodyModifier =
                         when {
                             contentScrollable ->
@@ -154,7 +168,7 @@ fun DefaultDialog(
                             horizontalArrangement = Arrangement.End,
                             modifier = Modifier.fillMaxWidth(),
                         ) flowRowScope@{
-                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+                            CompositionLocalProvider(LocalContentColor provides WatchDogsTokens.CtOsCyan) {
                                 ProvideTextStyle(
                                     value = MaterialTheme.typography.labelLarge,
                                 ) {
@@ -163,6 +177,7 @@ fun DefaultDialog(
                             }
                         }
                     }
+                }
                 }
             }
         }
@@ -195,13 +210,23 @@ fun ActionPromptDialog(
         ) {
             Surface(
                 modifier = Modifier.heightIn(max = maxHeight),
-                shape = AlertDialogDefaults.shape,
-                color = AlertDialogDefaults.containerColor,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
+                shape = RoundedCornerShape(2.dp),
+                color = WatchDogsTokens.PanelFill,
+                contentColor = WatchDogsTokens.HudWhite,
+                border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+                tonalElevation = 0.dp,
             ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .background(WatchDogsTokens.CtOsCyan),
+                    )
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                    ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         // title
                         if (titleBar != null) {
@@ -253,6 +278,7 @@ fun ActionPromptDialog(
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -279,15 +305,26 @@ fun ListDialog(
         ) {
             Surface(
                 modifier = Modifier.heightIn(max = maxHeight),
-                shape = AlertDialogDefaults.shape,
-                color = AlertDialogDefaults.containerColor,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
+                shape = RoundedCornerShape(2.dp),
+                color = WatchDogsTokens.PanelFill,
+                contentColor = WatchDogsTokens.HudWhite,
+                border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+                tonalElevation = 0.dp,
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = modifier.padding(vertical = 24.dp),
-                ) {
-                    LazyColumn(content = content)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .background(WatchDogsTokens.CtOsCyan),
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = modifier.padding(vertical = 24.dp),
+                    ) {
+                        LazyColumn(content = content)
+                    }
                 }
             }
         }
