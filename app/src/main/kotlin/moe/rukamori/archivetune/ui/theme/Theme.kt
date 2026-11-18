@@ -48,10 +48,11 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import moe.rukamori.archivetune.constants.AppFontPreference
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import kotlin.math.abs
 import kotlin.math.min
 
-val DefaultThemeColor = Color(0xFFED5564)
+val DefaultThemeColor = WatchDogsTokens.CtOsCyan
 val LocalArchiveTuneFontPreference = staticCompositionLocalOf { AppFontPreference.DEFAULT }
 val LocalArchiveTuneFontFamily = staticCompositionLocalOf { AppFontFamily }
 
@@ -84,8 +85,6 @@ fun ArchiveTuneTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val useSystemDynamicColor =
-        (seedPalette == null && themeColor == DefaultThemeColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
 
     val customFontFamily =
         produceState<FontFamily?>(
@@ -126,32 +125,27 @@ fun ArchiveTuneTheme(
             paletteStyleFor(seedPalette?.primary ?: themeColor)
         }
 
-    val appColorScheme =
-        remember(seedPalette, themeColor, darkTheme) {
-            if (seedPalette != null) {
-                exactPaletteColorScheme(
-                    palette = seedPalette,
-                    isDark = darkTheme,
-                )
-            } else {
-                materialKolorDynamicColorScheme(
-                    keyColor = themeColor,
-                    isDark = darkTheme,
-                    style = paletteStyle,
-                )
+    val baseColorScheme =
+        remember(seedPalette, themeColor) {
+            when {
+                seedPalette != null ->
+                    exactPaletteColorScheme(
+                        palette = seedPalette,
+                        isDark = true,
+                    )
+                themeColor != DefaultThemeColor ->
+                    materialKolorDynamicColorScheme(
+                        keyColor = themeColor,
+                        isDark = true,
+                        style = paletteStyle,
+                    )
+                else -> WatchDogsTokens.DarkColorScheme
             }
         }
 
-    val baseColorScheme =
-        if (useSystemDynamicColor) {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        } else {
-            appColorScheme
-        }
-
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) baseColorScheme.pureBlack(true) else baseColorScheme
+        remember(baseColorScheme, pureBlack) {
+            if (pureBlack) baseColorScheme.pureBlack(true) else baseColorScheme
         }
 
     val animatedColorScheme =
@@ -164,26 +158,7 @@ fun ArchiveTuneTheme(
             )
         }
 
-    val expressiveShapes =
-        remember {
-            Shapes(
-                extraSmall =
-                    androidx.compose.foundation.shape
-                        .RoundedCornerShape(8.dp),
-                small =
-                    androidx.compose.foundation.shape
-                        .RoundedCornerShape(12.dp),
-                medium =
-                    androidx.compose.foundation.shape
-                        .RoundedCornerShape(16.dp),
-                large =
-                    androidx.compose.foundation.shape
-                        .RoundedCornerShape(24.dp),
-                extraLarge =
-                    androidx.compose.foundation.shape
-                        .RoundedCornerShape(32.dp),
-            )
-        }
+    val sharpHudShapes = WatchDogsTokens.Shapes
 
     CompositionLocalProvider(
         LocalArchiveTuneFontPreference provides fontPreference,
@@ -193,7 +168,7 @@ fun ArchiveTuneTheme(
             colorScheme = animatedColorScheme,
             motionScheme = motionScheme,
             typography = typography,
-            shapes = expressiveShapes,
+            shapes = sharpHudShapes,
             content = content,
         )
     }

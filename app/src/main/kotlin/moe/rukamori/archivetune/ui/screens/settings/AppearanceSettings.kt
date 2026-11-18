@@ -160,7 +160,7 @@ fun AppearanceSettings(navController: NavController) {
     val (dynamicTheme, onDynamicThemeChange) =
         rememberPreference(
             DynamicThemeKey,
-            defaultValue = true,
+            defaultValue = false,
         )
     val (wallpaperExtractionFailed) =
         rememberPreference(
@@ -175,7 +175,7 @@ fun AppearanceSettings(navController: NavController) {
     val (darkMode, onDarkModeChange) =
         rememberEnumPreference(
             DarkModeKey,
-            defaultValue = DarkMode.AUTO,
+            defaultValue = DarkMode.ON,
         )
     val (playerDesignStyle, onPlayerDesignStyleChange) =
         rememberEnumPreference(

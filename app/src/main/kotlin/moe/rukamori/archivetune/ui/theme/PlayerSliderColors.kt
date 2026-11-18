@@ -11,86 +11,65 @@ import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 
 /**
- * Player slider color configuration for consistent styling across all slider types
- *
- * This object provides standardized color schemes for Default, Squiggly, and Slim sliders
- * used in the music player interface, ensuring visual consistency and proper contrast.
+ * Player slider color configuration locked to Watch Dogs ctOS HUD tokens.
  */
 object PlayerSliderColors {
-    /**
-     * Standard slider colors for all slider types
-     *
-     * @param activeColor Color for active track, ticks, and thumb
-     * @param inactiveAlpha Alpha transparency for inactive track (default: 0.15f for subtle appearance)
-     * @return SliderColors configuration
-     */
     @Composable
     fun getSliderColors(
         activeColor: Color,
         inactiveAlpha: Float = 0.25f,
     ): SliderColors =
         SliderDefaults.colors(
-            activeTrackColor = activeColor,
-            activeTickColor = activeColor,
-            thumbColor = activeColor,
-            inactiveTrackColor = activeColor.copy(alpha = inactiveAlpha),
+            activeTrackColor = WatchDogsTokens.CtOsCyan,
+            activeTickColor = WatchDogsTokens.CtOsCyan,
+            thumbColor = WatchDogsTokens.DedSecMint,
+            inactiveTrackColor = WatchDogsTokens.BorderStroke,
         )
 
-    /**
-     * Default slider colors using button color scheme
-     *
-     * @param buttonColor The active button color from player theme
-     * @return SliderColors configuration for default slider
-     */
     @Composable
     fun standardSliderColors(buttonColor: Color): SliderColors =
         getSliderColors(
-            activeColor = buttonColor,
+            activeColor = WatchDogsTokens.CtOsCyan,
             inactiveAlpha = Config.INACTIVE_TRACK_ALPHA,
         )
 
-    /**
-     * Squiggly slider colors using button color scheme
-     *
-     * @param buttonColor The active button color from player theme
-     * @return SliderColors configuration for squiggly slider
-     */
     @Composable
     fun wavySliderColors(buttonColor: Color): SliderColors =
         SliderDefaults.colors(
-            activeTrackColor = buttonColor,
-            activeTickColor = buttonColor,
+            activeTrackColor = WatchDogsTokens.CtOsCyan,
+            activeTickColor = WatchDogsTokens.CtOsCyan,
             thumbColor = Color.Transparent,
-            inactiveTrackColor = buttonColor.copy(alpha = Config.INACTIVE_TRACK_ALPHA),
-            inactiveTickColor = buttonColor.copy(alpha = Config.INACTIVE_TICK_ALPHA),
+            inactiveTrackColor = WatchDogsTokens.BorderStroke,
+            inactiveTickColor = WatchDogsTokens.BorderStroke,
         )
 
     @Composable
     fun thickSliderColors(buttonColor: Color): SliderColors =
         getSliderColors(
-            activeColor = buttonColor,
+            activeColor = WatchDogsTokens.CtOsCyan,
             inactiveAlpha = Config.THICK_INACTIVE_TRACK_ALPHA,
         )
 
     @Composable
     fun circularSliderColors(buttonColor: Color): SliderColors =
         SliderDefaults.colors(
-            activeTrackColor = buttonColor,
-            activeTickColor = buttonColor,
-            thumbColor = buttonColor,
-            inactiveTrackColor = buttonColor.copy(alpha = Config.INACTIVE_TRACK_ALPHA),
+            activeTrackColor = WatchDogsTokens.CtOsCyan,
+            activeTickColor = WatchDogsTokens.CtOsCyan,
+            thumbColor = WatchDogsTokens.DedSecMint,
+            inactiveTrackColor = WatchDogsTokens.BorderStroke,
         )
 
     @Composable
     fun simpleSliderColors(buttonColor: Color): SliderColors =
         SliderDefaults.colors(
-            activeTrackColor = buttonColor.copy(alpha = Config.SIMPLE_ACTIVE_TRACK_ALPHA),
-            activeTickColor = buttonColor.copy(alpha = Config.SIMPLE_ACTIVE_TRACK_ALPHA),
+            activeTrackColor = WatchDogsTokens.CtOsCyan.copy(alpha = Config.SIMPLE_ACTIVE_TRACK_ALPHA),
+            activeTickColor = WatchDogsTokens.CtOsCyan.copy(alpha = Config.SIMPLE_ACTIVE_TRACK_ALPHA),
             thumbColor = Color.Transparent,
-            inactiveTrackColor = buttonColor.copy(alpha = Config.SIMPLE_INACTIVE_TRACK_ALPHA),
-            inactiveTickColor = buttonColor.copy(alpha = Config.SIMPLE_INACTIVE_TRACK_ALPHA),
+            inactiveTrackColor = WatchDogsTokens.BorderStroke,
+            inactiveTickColor = WatchDogsTokens.BorderStroke,
         )
 
     /**
@@ -110,9 +89,9 @@ object PlayerSliderColors {
         const val INACTIVE_TICK_ALPHA = 0.25f
 
         /** Default active color when no theme color is available */
-        val DEFAULT_ACTIVE_COLOR = Color(0xFF1976D2)
+        val DEFAULT_ACTIVE_COLOR = WatchDogsTokens.CtOsCyan
 
         /** Default inactive color when no theme color is available */
-        val DEFAULT_INACTIVE_COLOR = Color.White.copy(alpha = INACTIVE_TRACK_ALPHA)
+        val DEFAULT_INACTIVE_COLOR = WatchDogsTokens.BorderStroke
     }
 }
