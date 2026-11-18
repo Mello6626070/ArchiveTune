@@ -4,9 +4,9 @@
 
 **Blocked by:** 01: Fork ArchiveTune, migrate workspace, and lock global ctOS theme and typography
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Add `WatchDogsOsChrome.kt` (`CtOsTopStatusStrip`, `TelemetryProgressStrip`, `BottomOsFooterBar`) and integrate into `MainActivity.kt` with `IsometricGridBackground`
-- [ ] Restyle `FloatingNavigationToolbar.kt`, `AppleMusicNavigationToolbar.kt`, and `TvNavigationRail.kt` with `[LB]`/`[RB]` buttons and `-14deg` skewed parallelogram tabs (`44.dp` min touch box)
-- [ ] Restyle `MiniPlayer.kt` and `MiniPlayerComponents.kt` into the white/light-grey Watch Dogs transport scrubber deck preserving all existing gestures and playback actions
-- [ ] Debug unit tests and debug APK build pass
+- [x] Add `WatchDogsOsChrome.kt` (`CtOsTopStatusStrip`, `TelemetryProgressStrip`, `BottomOsFooterBar`) and integrate into `MainActivity.kt` with `IsometricGridBackground`
+- [x] Restyle `FloatingNavigationToolbar.kt`, `AppleMusicNavigationToolbar.kt`, and `TvNavigationRail.kt` with `[LB]`/`[RB]` buttons and `-14deg` skewed parallelogram tabs (`44.dp` min touch box)
+- [x] Restyle `MiniPlayer.kt` and `MiniPlayerComponents.kt` into the white/light-grey Watch Dogs transport scrubber deck preserving all existing gestures and playback actions
+- [x] Debug unit tests and debug APK build pass

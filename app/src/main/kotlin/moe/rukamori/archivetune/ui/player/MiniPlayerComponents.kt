@@ -40,7 +40,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -60,15 +60,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import coil3.compose.AsyncImage
@@ -82,8 +85,11 @@ import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.playback.PlayerConnection
 import moe.rukamori.archivetune.together.isConnectedToSession
+import moe.rukamori.archivetune.ui.theme.InterFontFamily
+import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberLowDataModeActive
 import moe.rukamori.archivetune.utils.rememberPreference
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
@@ -289,6 +295,8 @@ fun SwipeableMiniPlayerBox(
 fun RowScope.MiniPlayerInfo(
     mediaMetadata: MediaMetadata,
     colors: MiniPlayerContentColors,
+    position: Long = 0L,
+    duration: Long = 0L,
 ) {
     Column(
         modifier =
@@ -304,7 +312,10 @@ fun RowScope.MiniPlayerInfo(
         ) { title ->
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMediumEmphasized,
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
                 color = colors.title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -312,19 +323,38 @@ fun RowScope.MiniPlayerInfo(
             )
         }
 
-        AnimatedContent(
-            targetState = mediaMetadata.artists,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "artist",
-        ) { artists ->
-            Text(
-                text = artists.joinToString { it.name },
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee(),
-            )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            AnimatedContent(
+                targetState = mediaMetadata.artists,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "artist",
+                modifier = Modifier.weight(1f, fill = false),
+            ) { artists ->
+                Text(
+                    text = artists.joinToString { it.name },
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    color = colors.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.basicMarquee(),
+                )
+            }
+
+            if (duration > 0L) {
+                Text(
+                    text = "${makeTimeString(position)}/${makeTimeString(duration)}",
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    color = WatchDogsTokens.CtOsCyanDark,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -332,65 +362,43 @@ fun RowScope.MiniPlayerInfo(
 @Composable
 private fun MiniPlayerArtwork(
     mediaMetadata: MediaMetadata?,
-    progress: () -> Float,
-    isLoading: Boolean,
     colors: MiniPlayerContentColors,
     modifier: Modifier = Modifier,
 ) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.size(52.dp),
+        modifier =
+            modifier
+                .size(46.dp)
+                .clip(RectangleShape)
+                .background(colors.artworkContainer)
+                .border(
+                    width = 1.dp,
+                    color = colors.artworkBorder,
+                    shape = RectangleShape,
+                ),
     ) {
-        if (isLoading) {
-            CircularWavyProgressIndicator(
+        val baseThumbnailUrl = mediaMetadata?.thumbnailUrl
+        if (baseThumbnailUrl != null) {
+            val thumbnailSwapState =
+                rememberThumbnailSwapState(
+                    videoId = mediaMetadata.id,
+                    ytmUrl = baseThumbnailUrl,
+                    lowDataMode = rememberLowDataModeActive(),
+                    isMusicVideo = mediaMetadata.isMusicVideo,
+                )
+            AsyncImage(
+                model = thumbnailSwapState.displayUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                color = colors.progress,
-                trackColor = colors.progressTrack,
             )
         } else {
-            CircularWavyProgressIndicator(
-                progress = progress,
-                modifier = Modifier.fillMaxSize(),
-                color = colors.progress,
-                trackColor = colors.progressTrack,
+            Image(
+                painter = painterResource(R.drawable.about_splash),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
             )
-        }
-
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier =
-                Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(colors.artworkContainer)
-                    .border(
-                        width = 1.dp,
-                        color = colors.artworkBorder,
-                        shape = CircleShape,
-                    ),
-        ) {
-            val baseThumbnailUrl = mediaMetadata?.thumbnailUrl
-            if (baseThumbnailUrl != null) {
-                val thumbnailSwapState =
-                    rememberThumbnailSwapState(
-                        videoId = mediaMetadata.id,
-                        ytmUrl = baseThumbnailUrl,
-                        lowDataMode = rememberLowDataModeActive(),
-                        isMusicVideo = mediaMetadata.isMusicVideo,
-                    )
-                AsyncImage(
-                    model = thumbnailSwapState.displayUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Image(
-                    painter = painterResource(R.drawable.about_splash),
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
         }
     }
 }
@@ -444,7 +452,10 @@ private fun MiniPlayerTransportButton(
         FilledIconButton(
             onClick = handleClick,
             shapes = IconButtonDefaults.shapes(),
-            modifier = modifier.size(48.dp),
+            modifier =
+                modifier
+                    .size(46.dp)
+                    .border(2.dp, WatchDogsTokens.CtOsCyan, CircleShape),
             enabled = enabled,
             colors = buttonColors,
             content = content,
@@ -453,7 +464,7 @@ private fun MiniPlayerTransportButton(
         IconButton(
             onClick = handleClick,
             shapes = IconButtonDefaults.shapes(),
-            modifier = modifier.size(48.dp),
+            modifier = modifier.size(44.dp),
             enabled = enabled,
             colors = buttonColors,
             content = content,
@@ -536,57 +547,75 @@ fun NewMiniPlayerContent(
     val canSkipPrevious by playerConnection.canSkipPrevious.collectAsStateWithLifecycle()
     val canSkipNext by playerConnection.canSkipNext.collectAsStateWithLifecycle()
 
-    val isLoading = playbackState == Player.STATE_BUFFERING
-    val progressProvider =
+    val progressFraction =
         remember(position, duration) {
-            { if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f }
+            if (duration > 0L) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
         }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-    ) {
-        MiniPlayerArtwork(
-            mediaMetadata = mediaMetadata,
-            progress = progressProvider,
-            isLoading = isLoading,
-            colors = colors,
-        )
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .background(colors.progressTrack),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth(progressFraction)
+                        .height(4.dp)
+                        .background(colors.progress),
+            )
+        }
 
-        mediaMetadata?.let {
-            MiniPlayerInfo(
-                mediaMetadata = it,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        ) {
+            MiniPlayerArtwork(
+                mediaMetadata = mediaMetadata,
                 colors = colors,
             )
-        } ?: Spacer(Modifier.weight(1f))
 
-        if (togetherSessionState.isConnectedToSession) {
-            Surface(
-                shape = CircleShape,
-                color = colors.togetherContainer,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.all_inclusive),
-                    contentDescription = stringResource(R.string.music_together),
-                    tint = colors.togetherContent,
-                    modifier =
-                        Modifier
-                            .padding(7.dp)
-                            .size(14.dp),
+            mediaMetadata?.let {
+                MiniPlayerInfo(
+                    mediaMetadata = it,
+                    colors = colors,
+                    position = position,
+                    duration = duration,
                 )
-            }
-        }
+            } ?: Spacer(Modifier.weight(1f))
 
-        MiniPlayerTransportControls(
-            isPlaying = isPlaying,
-            playbackState = playbackState,
-            canSkipPrevious = canSkipPrevious,
-            canSkipNext = canSkipNext,
-            playerConnection = playerConnection,
-            colors = colors,
-        )
+            if (togetherSessionState.isConnectedToSession) {
+                Surface(
+                    shape = RoundedCornerShape(2.dp),
+                    color = colors.togetherContainer,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.all_inclusive),
+                        contentDescription = stringResource(R.string.music_together),
+                        tint = colors.togetherContent,
+                        modifier =
+                            Modifier
+                                .padding(6.dp)
+                                .size(14.dp),
+                    )
+                }
+            }
+
+            MiniPlayerTransportControls(
+                isPlaying = isPlaying,
+                playbackState = playbackState,
+                canSkipPrevious = canSkipPrevious,
+                canSkipNext = canSkipNext,
+                playerConnection = playerConnection,
+                colors = colors,
+            )
+        }
     }
 }

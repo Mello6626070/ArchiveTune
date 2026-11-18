@@ -15,6 +15,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -52,6 +53,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.ui.screens.Screens
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import java.util.Locale
 
 @Composable
 fun TvNavigationRail(
@@ -67,9 +70,9 @@ fun TvNavigationRail(
     }
 
     Surface(
-        modifier = modifier.fillMaxHeight(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.fillMaxHeight().border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+        color = WatchDogsTokens.SlateCanvas,
+        contentColor = WatchDogsTokens.HudWhite,
     ) {
         Column(
             modifier =
@@ -128,29 +131,34 @@ private fun TvNavigationRailItem(
     val containerColor by animateColorAsState(
         targetValue =
             when {
-                focused -> MaterialTheme.colorScheme.secondaryContainer
-                selected -> MaterialTheme.colorScheme.surfaceContainerHighest
-                else -> MaterialTheme.colorScheme.surfaceContainerLow
+                focused || selected -> WatchDogsTokens.DedSecMint
+                else -> WatchDogsTokens.PanelFill
             },
         label = "",
     )
     val contentColor by animateColorAsState(
         targetValue =
             when {
-                focused -> MaterialTheme.colorScheme.onSecondaryContainer
-                selected -> MaterialTheme.colorScheme.onSurface
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                focused || selected -> WatchDogsTokens.DedSecMintDarkText
+                else -> WatchDogsTokens.HudWhite
             },
         label = "",
     )
+
+    val itemShape = RoundedCornerShape(2.dp)
 
     Column(
         modifier =
             modifier
                 .scale(scale)
                 .width(104.dp)
-                .clip(RoundedCornerShape(28.dp))
+                .clip(itemShape)
                 .background(containerColor)
+                .border(
+                    width = WatchDogsTokens.PanelBorderWidth,
+                    color = if (selected || focused) WatchDogsTokens.DedSecMint else WatchDogsTokens.BorderStroke,
+                    shape = itemShape,
+                )
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     when (event.key) {
@@ -189,10 +197,10 @@ private fun TvNavigationRailItem(
             )
         }
         Text(
-            text = stringResource(screen.titleId),
+            text = stringResource(screen.titleId).uppercase(Locale.US),
             color = contentColor,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Medium,
+            fontWeight = if (selected || focused) FontWeight.ExtraBold else FontWeight.Bold,
         )
     }
 }

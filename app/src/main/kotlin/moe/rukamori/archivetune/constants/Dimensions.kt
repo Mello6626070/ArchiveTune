@@ -19,17 +19,17 @@ const val CONTENT_TYPE_ARTIST = 3
 const val CONTENT_TYPE_ALBUM = 4
 const val CONTENT_TYPE_PLAYLIST = 5
 
-val NavigationBarHorizontalPadding = 12.dp
-val NavigationBarBottomPadding = 10.dp
-val NavigationBarMaxWidth = 420.dp
-val NavigationBarHeight = 78.dp
-val MiniPlayerHeight = 70.dp
+val NavigationBarHorizontalPadding = 8.dp
+val NavigationBarBottomPadding = 4.dp
+val NavigationBarMaxWidth = 520.dp
+val NavigationBarHeight = 56.dp
+val MiniPlayerHeight = 72.dp
 val MiniPlayerBottomSpacing = 4.dp
-val FloatingBarStandaloneCornerRadius = 32.dp
-val FloatingBarOuterCornerRadius = 28.dp
-val FloatingBarJunctionCornerRadius = 12.dp
+val FloatingBarStandaloneCornerRadius = 0.dp
+val FloatingBarOuterCornerRadius = 0.dp
+val FloatingBarJunctionCornerRadius = 0.dp
 val QueuePeekHeight = 64.dp
-val AppBarHeight = 64.dp
+val AppBarHeight = 56.dp
 
 val ListItemHeight = 72.dp
 val SuggestionItemHeight = 56.dp
@@ -39,8 +39,8 @@ val SmallGridThumbnailHeight = 104.dp
 val GridThumbnailHeight = 128.dp
 val AlbumThumbnailSize = 144.dp
 
-val ThumbnailCornerRadius = 10.dp
-val GridThumbnailCornerRadius = 8.dp
+val ThumbnailCornerRadius = 0.dp
+val GridThumbnailCornerRadius = 0.dp
 
 val PlayerHorizontalPadding = 32.dp
 

@@ -46,6 +46,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -60,17 +61,23 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,6 +92,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -93,6 +101,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Scaffold
@@ -112,6 +121,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -130,6 +140,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -147,6 +158,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastFirstOrNull
 import androidx.compose.ui.util.fastForEach
@@ -306,8 +318,15 @@ import moe.rukamori.archivetune.ui.screens.search.onlineSearchResultRoute
 import moe.rukamori.archivetune.ui.screens.settings.DarkMode
 import moe.rukamori.archivetune.ui.screens.settings.NavigationTab
 import moe.rukamori.archivetune.ui.theme.ArchiveTuneTheme
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
 import moe.rukamori.archivetune.ui.theme.ColorSaver
 import moe.rukamori.archivetune.ui.theme.DefaultThemeColor
+import moe.rukamori.archivetune.watchdogs.BottomOsFooterBar
+import moe.rukamori.archivetune.watchdogs.CtOsTopStatusStrip
+import moe.rukamori.archivetune.watchdogs.TelemetryProgressStrip
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.formatTelemetryLabel
+import moe.rukamori.archivetune.watchdogs.watchDogsGridBackground
 import moe.rukamori.archivetune.ui.theme.extractThemeColor
 import moe.rukamori.archivetune.ui.theme.extractWallpaperThemeColor
 import moe.rukamori.archivetune.ui.utils.appBarScrollBehavior
@@ -964,20 +983,83 @@ class MainActivity : ComponentActivity() {
                     return@ArchiveTuneTheme
                 }
 
-                BoxWithConstraints(
+                val outerNavBackStackEntry by navController.currentBackStackEntryAsState()
+                val outerCurrentRoute = outerNavBackStackEntry?.destination?.route
+                val outerIsYearInMusic = outerCurrentRoute?.startsWith("year_in_music") == true
+                val outerIsPlaying by remember(playerConnection) {
+                    playerConnection?.isPlaying ?: MutableStateFlow(false)
+                }.collectAsStateWithLifecycle()
+                val outerMediaMetadata by remember(playerConnection) {
+                    playerConnection?.mediaMetadata ?: MutableStateFlow(null)
+                }.collectAsStateWithLifecycle()
+                val outerFormat by remember(playerConnection) {
+                    playerConnection?.currentFormat ?: MutableStateFlow(null)
+                }.collectAsStateWithLifecycle(initialValue = null)
+                val outerAodEnabled by remember(playerConnection) {
+                    playerConnection?.aodModeEnabled ?: MutableStateFlow(false)
+                }.collectAsStateWithLifecycle()
+                val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                val outerIsTvDevice = remember { applicationContext.isTvDevice() }
+                val showWatchDogsTopChrome = !outerAodEnabled && !outerIsYearInMusic
+                val showWatchDogsFooter =
+                    !outerAodEnabled && !outerIsYearInMusic && !isImeVisible && !outerIsTvDevice
+                val onFooterSelectState = remember { mutableStateOf<() -> Unit>({}) }
+                val onFooterHomeState = remember { mutableStateOf<() -> Unit>({}) }
+                val onFooterReturnState = remember { mutableStateOf<() -> Unit>({}) }
+
+                Column(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .background(
-                                if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+                            .watchDogsGridBackground(
+                                canvasColor = if (pureBlack) Color.Black else WatchDogsTokens.SlateCanvas,
+                            ),
+                ) {
+                    if (showWatchDogsTopChrome) {
+                        CtOsTopStatusStrip(
+                            isPlaying = outerIsPlaying,
+                            hasActiveTrack = outerMediaMetadata != null,
+                            trackTitle = outerMediaMetadata?.title,
+                        )
+                        TelemetryProgressStrip(
+                            telemetryLabel =
+                                formatTelemetryLabel(
+                                    mimeType = outerFormat?.mimeType,
+                                    bitrate = outerFormat?.bitrate,
+                                    sampleRate = outerFormat?.sampleRate,
+                                    hasActiveTrack = outerMediaMetadata != null,
+                                ),
+                            isPlaying = outerIsPlaying,
+                        )
+                    }
+
+                BoxWithConstraints(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .then(
+                                if (showWatchDogsTopChrome) {
+                                    Modifier.consumeWindowInsets(WindowInsets.statusBars)
+                                } else {
+                                    Modifier
+                                },
+                            ).then(
+                                if (showWatchDogsFooter) {
+                                    Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+                                } else {
+                                    Modifier
+                                },
                             ),
                 ) {
                     val focusManager = LocalFocusManager.current
                     val density = LocalDensity.current
                     val windowsInsets = WindowInsets.systemBars
-                    val topInset = with(density) { windowsInsets.getTop(density).toDp() }
-                    val bottomInset = with(density) { windowsInsets.getBottom(density).toDp() }
-                    val bottomInsetDp = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+                    val rawTopInset = with(density) { windowsInsets.getTop(density).toDp() }
+                    val rawBottomInset = with(density) { windowsInsets.getBottom(density).toDp() }
+                    val topInset = if (showWatchDogsTopChrome) 0.dp else rawTopInset
+                    val bottomInset = if (showWatchDogsFooter) 0.dp else rawBottomInset
+                    val bottomInsetDp = bottomInset
 
                     val isTvDevice = remember { applicationContext.isTvDevice() }
                     val useRail =
@@ -1337,7 +1419,9 @@ class MainActivity : ComponentActivity() {
                                         } else {
                                             WindowInsetsSides.Horizontal
                                         }
-                                    ) + WindowInsetsSides.Top,
+                                    ).let { sides ->
+                                        if (showWatchDogsTopChrome) sides else sides + WindowInsetsSides.Top
+                                    },
                                 ).add(WindowInsets(top = AppBarHeight, bottom = bottom))
                         }
 
@@ -1764,50 +1848,71 @@ class MainActivity : ComponentActivity() {
                                             },
                                         )
                                     } else {
-                                        NavigationRail(
-                                            containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer,
-                                            contentColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            header = { Spacer(Modifier.height(24.dp)) },
-                                        ) {
-                                            navigationItems.fastForEach { screen ->
-                                                val isSelected =
-                                                    navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
+                                        Row(modifier = Modifier.fillMaxHeight()) {
+                                            NavigationRail(
+                                                containerColor =
+                                                    if (pureBlack) WatchDogsTokens.TelemetryFill else WatchDogsTokens.SlateCanvas,
+                                                contentColor = WatchDogsTokens.HudWhite,
+                                                header = { Spacer(Modifier.height(16.dp)) },
+                                            ) {
+                                                navigationItems.fastForEach { screen ->
+                                                    val isSelected =
+                                                        navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
 
-                                                NavigationRailItem(
-                                                    selected = isSelected,
-                                                    icon = {
-                                                        Icon(
-                                                            painter =
-                                                                painterResource(
-                                                                    id = if (isSelected) screen.iconIdActive else screen.iconIdInactive,
-                                                                ),
-                                                            contentDescription = null,
-                                                        )
-                                                    },
-                                                    label = {
-                                                        Text(
-                                                            text = stringResource(screen.titleId),
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        val wasPlayerActive = playerBottomSheetState.isExpanded
+                                                    NavigationRailItem(
+                                                        selected = isSelected,
+                                                        colors =
+                                                            NavigationRailItemDefaults.colors(
+                                                                selectedIconColor = WatchDogsTokens.DedSecMintDarkText,
+                                                                selectedTextColor = WatchDogsTokens.DedSecMint,
+                                                                indicatorColor = WatchDogsTokens.DedSecMint,
+                                                                unselectedIconColor = WatchDogsTokens.OnSurfaceMuted,
+                                                                unselectedTextColor = WatchDogsTokens.OnSurfaceMuted,
+                                                            ),
+                                                        icon = {
+                                                            Icon(
+                                                                painter =
+                                                                    painterResource(
+                                                                        id = if (isSelected) screen.iconIdActive else screen.iconIdInactive,
+                                                                    ),
+                                                                contentDescription = null,
+                                                            )
+                                                        },
+                                                        label = {
+                                                            Text(
+                                                                text = stringResource(screen.titleId).uppercase(Locale.US),
+                                                                fontFamily = BarlowCondensedFontFamily,
+                                                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                        },
+                                                        onClick = {
+                                                            val wasPlayerActive = playerBottomSheetState.isExpanded
 
-                                                        if (wasPlayerActive) {
-                                                            playerBottomSheetState.collapse(if (disableAnimations) snap() else spring())
-                                                        }
+                                                            if (wasPlayerActive) {
+                                                                playerBottomSheetState.collapse(if (disableAnimations) snap() else spring())
+                                                            }
 
-                                                        if (wasPlayerActive && isSelected) return@NavigationRailItem
-                                                        handlePrimaryNavigationClick(screen, isSelected)
-                                                    },
-                                                )
+                                                            if (wasPlayerActive && isSelected) return@NavigationRailItem
+                                                            handlePrimaryNavigationClick(screen, isSelected)
+                                                        },
+                                                    )
+                                                }
                                             }
+                                            Box(
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxHeight()
+                                                        .width(1.dp)
+                                                        .background(WatchDogsTokens.BorderStroke),
+                                            )
                                         }
                                     }
                                 }
 
                                 Scaffold(
+                                    containerColor = Color.Transparent,
                                     topBar = {
                                         if (shouldShowTopBar) {
                                             val shouldUseFloatingTopBar =
@@ -1890,18 +1995,14 @@ class MainActivity : ComponentActivity() {
                                                                     val clamped = raw.coerceAtLeast(-appBarHeightPx)
                                                                     IntOffset(x = 0, y = (clamped - raw).roundToInt())
                                                                 }.fillMaxWidth()
-                                                                .height(
-                                                                    AppBarHeight +
-                                                                        with(LocalDensity.current) {
-                                                                            WindowInsets.systemBars.getTop(LocalDensity.current).toDp()
-                                                                        },
-                                                                ).background(
+                                                                .height(AppBarHeight + topInset)
+                                                                .background(
                                                                     Brush.verticalGradient(
                                                                         colors =
                                                                             listOf(
-                                                                                surfaceColor.copy(alpha = 0.95f),
-                                                                                surfaceColor.copy(alpha = 0.85f),
-                                                                                surfaceColor.copy(alpha = 0.6f),
+                                                                                WatchDogsTokens.SlateCanvas.copy(alpha = 0.96f),
+                                                                                WatchDogsTokens.SlateCanvas.copy(alpha = 0.86f),
+                                                                                WatchDogsTokens.SlateCanvas.copy(alpha = 0.62f),
                                                                                 Color.Transparent,
                                                                             ),
                                                                     ),
@@ -1909,36 +2010,43 @@ class MainActivity : ComponentActivity() {
                                                     )
                                                 }
 
-                                                TopAppBar(
-                                                    windowInsets =
-                                                        WindowInsets.safeDrawing.only(
-                                                            (
-                                                                if (useRail) {
-                                                                    WindowInsetsSides.Right
-                                                                } else {
-                                                                    WindowInsetsSides.Horizontal
-                                                                }
-                                                            ) + WindowInsetsSides.Top,
-                                                        ),
-                                                    title = {
-                                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                                            // app icon
-                                                            Icon(
-                                                                painter = painterResource(R.drawable.about_appbar),
-                                                                contentDescription = null,
-                                                                modifier =
-                                                                    Modifier
-                                                                        .size(35.dp)
-                                                                        .padding(end = 3.dp),
-                                                            )
-                                                            Text(
-                                                                text = stringResource(R.string.app_name),
-                                                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis,
-                                                            )
-                                                        }
-                                                    },
+                                                Column {
+                                                    TopAppBar(
+                                                        windowInsets =
+                                                            WindowInsets.safeDrawing.only(
+                                                                (
+                                                                    if (useRail) {
+                                                                        WindowInsetsSides.Right
+                                                                    } else {
+                                                                        WindowInsetsSides.Horizontal
+                                                                    }
+                                                                ).let { sides ->
+                                                                    if (showWatchDogsTopChrome) sides else sides + WindowInsetsSides.Top
+                                                                },
+                                                            ),
+                                                        title = {
+                                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                                // app icon
+                                                                Icon(
+                                                                    painter = painterResource(R.drawable.about_appbar),
+                                                                    contentDescription = null,
+                                                                    tint = WatchDogsTokens.CtOsCyan,
+                                                                    modifier =
+                                                                        Modifier
+                                                                            .size(30.dp)
+                                                                            .padding(end = 6.dp),
+                                                                )
+                                                                Text(
+                                                                    text = stringResource(R.string.app_name).uppercase(Locale.US),
+                                                                    fontFamily = BarlowCondensedFontFamily,
+                                                                    fontWeight = FontWeight.ExtraBold,
+                                                                    fontSize = 18.sp,
+                                                                    letterSpacing = 1.sp,
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis,
+                                                                )
+                                                            }
+                                                        },
                                                     actions = {
                                                         val hasUpdateAvailable =
                                                             BuildConfig.UPDATER_AVAILABLE &&
@@ -2029,29 +2137,31 @@ class MainActivity : ComponentActivity() {
                                                         } else {
                                                             topAppBarScrollBehavior
                                                         },
-                                                    colors =
-                                                        TopAppBarDefaults.topAppBarColors(
-                                                            containerColor =
-                                                                if (shouldUseFloatingTopBar) {
-                                                                    Color.Transparent
-                                                                } else if (pureBlack) {
-                                                                    Color.Black
-                                                                } else {
-                                                                    MaterialTheme.colorScheme.surface
-                                                                },
-                                                            scrolledContainerColor =
-                                                                if (shouldUseFloatingTopBar) {
-                                                                    Color.Transparent
-                                                                } else if (pureBlack) {
-                                                                    Color.Black
-                                                                } else {
-                                                                    MaterialTheme.colorScheme.surface
-                                                                },
-                                                            titleContentColor = MaterialTheme.colorScheme.onSurface,
-                                                            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        ),
-                                                )
+                                                        colors =
+                                                            TopAppBarDefaults.topAppBarColors(
+                                                                containerColor =
+                                                                    if (shouldUseFloatingTopBar) {
+                                                                        WatchDogsTokens.SlateCanvas.copy(alpha = 0.94f)
+                                                                    } else if (pureBlack) {
+                                                                        WatchDogsTokens.TelemetryFill
+                                                                    } else {
+                                                                        WatchDogsTokens.SlateCanvas
+                                                                    },
+                                                                scrolledContainerColor =
+                                                                    if (shouldUseFloatingTopBar) {
+                                                                        WatchDogsTokens.SlateCanvas.copy(alpha = 0.96f)
+                                                                    } else if (pureBlack) {
+                                                                        WatchDogsTokens.TelemetryFill
+                                                                    } else {
+                                                                        WatchDogsTokens.SlateCanvas
+                                                                    },
+                                                                titleContentColor = WatchDogsTokens.HudWhite,
+                                                                actionIconContentColor = WatchDogsTokens.CtOsCyan,
+                                                                navigationIconContentColor = WatchDogsTokens.HudWhite,
+                                                            ),
+                                                    )
+                                                    HorizontalDivider(thickness = 1.dp, color = WatchDogsTokens.BorderStroke)
+                                                }
                                             }
                                         }
                                         AnimatedVisibility(
@@ -2181,6 +2291,12 @@ class MainActivity : ComponentActivity() {
                                                     Modifier
                                                         .focusRequester(searchBarFocusRequester)
                                                         .let { with(this@BoxWithConstraints) { it.align(Alignment.TopCenter) } },
+                                                windowInsets =
+                                                    if (showWatchDogsTopChrome) {
+                                                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                                                    } else {
+                                                        WindowInsets.systemBars
+                                                    },
                                                 focusRequester = searchBarFocusRequester,
                                                 leftFocusRequester = tvRailFocusRequester,
                                                 colors =
@@ -2717,6 +2833,61 @@ class MainActivity : ComponentActivity() {
                             openSearch()
                         }
                     }
+
+                    SideEffect {
+                        onFooterSelectState.value = {
+                            when {
+                                playerBottomSheetState.isExpanded -> {
+                                    playerBottomSheetState.collapseSoft()
+                                }
+                                active -> {
+                                    onActiveChange(false)
+                                }
+                                else -> {
+                                    openSearch()
+                                }
+                            }
+                        }
+                        onFooterHomeState.value = {
+                            if (playerBottomSheetState.isExpandedOrExpanding) {
+                                playerBottomSheetState.collapseSoft()
+                            }
+                            if (active) {
+                                onActiveChange(false)
+                            }
+                            if (currentRoute != Screens.Home.route) {
+                                navController.navigate(Screens.Home.route) {
+                                    popUpTo(navController.graph.startDestinationId) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        }
+                        onFooterReturnState.value = {
+                            when {
+                                playerBottomSheetState.isExpandedOrExpanding -> {
+                                    playerBottomSheetState.collapseSoft()
+                                }
+                                active -> {
+                                    onActiveChange(false)
+                                }
+                                else -> {
+                                    navController.navigateUp()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                    if (showWatchDogsFooter) {
+                        BottomOsFooterBar(
+                            onSelectClick = { onFooterSelectState.value.invoke() },
+                            onHomeClick = { onFooterHomeState.value.invoke() },
+                            onReturnClick = { onFooterReturnState.value.invoke() },
+                        )
+                    }
                 }
             }
         }
@@ -3211,9 +3382,13 @@ private fun HomeOverflowFab(
     Box {
         FloatingActionButton(
             onClick = { onExpandedChange(!expanded) },
-            modifier = Modifier.size(HomeOverflowFabSize),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier =
+                Modifier
+                    .size(HomeOverflowFabSize)
+                    .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, RoundedCornerShape(2.dp)),
+            shape = RoundedCornerShape(2.dp),
+            containerColor = WatchDogsTokens.CtOsCyan,
+            contentColor = WatchDogsTokens.CtOsCyanInk,
         ) {
             Icon(
                 painter = painterResource(R.drawable.more_horiz),
@@ -3307,8 +3482,6 @@ private fun HomeOverflowMenuIcon(
     }
 }
 
-private const val TopAppBarIconButtonContainerAlpha = 0.48f
-
 @Composable
 private fun TranslucentTopAppBarIconButton(
     onClick: () -> Unit,
@@ -3316,13 +3489,18 @@ private fun TranslucentTopAppBarIconButton(
 ) {
     IconButton(
         onClick = onClick,
+        modifier =
+            Modifier
+                .size(44.dp)
+                .border(
+                    width = WatchDogsTokens.PanelBorderWidth,
+                    color = WatchDogsTokens.BorderStroke,
+                    shape = RoundedCornerShape(2.dp),
+                ),
         colors =
             IconButtonDefaults.iconButtonColors(
-                containerColor =
-                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(
-                        alpha = TopAppBarIconButtonContainerAlpha,
-                    ),
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                containerColor = WatchDogsTokens.PanelFill,
+                contentColor = WatchDogsTokens.CtOsCyan,
             ),
         content = content,
     )

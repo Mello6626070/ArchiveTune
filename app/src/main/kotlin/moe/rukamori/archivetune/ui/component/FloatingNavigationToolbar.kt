@@ -11,28 +11,29 @@ package moe.rukamori.archivetune.ui.component
 
 import android.os.SystemClock
 import android.view.ViewConfiguration
-import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarArrangement
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,23 +41,27 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
+import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
-import moe.rukamori.archivetune.constants.FloatingBarJunctionCornerRadius
-import moe.rukamori.archivetune.constants.FloatingBarOuterCornerRadius
-import moe.rukamori.archivetune.constants.FloatingBarStandaloneCornerRadius
 import moe.rukamori.archivetune.constants.NavigationBarBackgroundStyle
 import moe.rukamori.archivetune.constants.NavigationBarHeight
 import moe.rukamori.archivetune.constants.NavigationBarMaxWidth
 import moe.rukamori.archivetune.constants.NavigationBarMode
 import moe.rukamori.archivetune.ui.screens.Screens
-
-private val NavigationItemsMaxWidth = 360.dp
-private val NavigationItemVerticalPadding = 8.dp
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
+import moe.rukamori.archivetune.watchdogs.SkewedParallelogramShape
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.cycleNavigationIndex
+import java.util.Locale
 
 @Composable
 fun FloatingNavigationToolbar(
@@ -71,36 +76,9 @@ fun FloatingNavigationToolbar(
     onItemClick: (Screens, Boolean) -> Unit,
     onSearchItemDoubleClick: (() -> Unit)? = null,
 ) {
-    if (navigationBarMode == NavigationBarMode.APPLE_MUSIC) {
-        AppleMusicNavigationToolbar(
-            items = items,
-            pureBlack = pureBlack,
-            hazeState = hazeState,
-            modifier = modifier,
-            isSelected = isSelected,
-            onItemClick = onItemClick,
-            onSearchItemDoubleClick = onSearchItemDoubleClick,
-        )
-        return
-    }
-    val miniPlayerProximity =
-        if (navigationBarMode == NavigationBarMode.CONNECTED) miniPlayerProximityProvider() else 0f
-    val navigationShape =
-        remember(miniPlayerProximity) {
-            RoundedCornerShape(
-                topStart = lerp(FloatingBarStandaloneCornerRadius.value, FloatingBarJunctionCornerRadius.value, miniPlayerProximity).dp,
-                topEnd = lerp(FloatingBarStandaloneCornerRadius.value, FloatingBarJunctionCornerRadius.value, miniPlayerProximity).dp,
-                bottomStart = lerp(FloatingBarStandaloneCornerRadius.value, FloatingBarOuterCornerRadius.value, miniPlayerProximity).dp,
-                bottomEnd = lerp(FloatingBarStandaloneCornerRadius.value, FloatingBarOuterCornerRadius.value, miniPlayerProximity).dp,
-            )
-        }
-    val navigationContainerColor =
-        if (backgroundStyle == NavigationBarBackgroundStyle.THEME) {
-            if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-        } else {
-            Color.Transparent
-        }
-    val motionScheme = MaterialTheme.motionScheme
+    val selectedIndex = items.indexOfFirst(isSelected).coerceAtLeast(0)
+    val skewedShape = remember { SkewedParallelogramShape(WatchDogsTokens.SkewAngleDegrees) }
+
     Box(
         modifier =
             modifier
@@ -113,84 +91,144 @@ fun FloatingNavigationToolbar(
                 Modifier
                     .widthIn(max = NavigationBarMaxWidth)
                     .fillMaxWidth()
-                    .height(NavigationBarHeight),
-            shape = navigationShape,
-            color = navigationContainerColor,
-            tonalElevation = NavigationBarDefaults.Elevation,
-            shadowElevation = NavigationBarDefaults.Elevation,
+                    .height(NavigationBarHeight)
+                    .border(
+                        width = WatchDogsTokens.PanelBorderWidth,
+                        color = WatchDogsTokens.BorderStroke,
+                        shape = RectangleShape,
+                    ),
+            shape = RectangleShape,
+            color = if (pureBlack) WatchDogsTokens.TelemetryFill else WatchDogsTokens.NavStripFill,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
         ) {
-            ShortNavigationBar(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = Color.Transparent,
-                contentColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurface,
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                arrangement = ShortNavigationBarArrangement.EqualWeight,
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (backgroundStyle == NavigationBarBackgroundStyle.GLASS) {
-                        FloatingBarGlassBackground(
-                            hazeState = hazeState,
-                            shape = navigationShape,
-                            pureBlack = pureBlack,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else if (backgroundStyle != NavigationBarBackgroundStyle.THEME) {
-                        FloatingBarBlurBackground(
-                            hazeState = hazeState,
-                            isAcrylic = backgroundStyle == NavigationBarBackgroundStyle.ACRYLIC,
-                            pureBlack = pureBlack,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    Row(
-                        modifier =
-                            Modifier
-                                .widthIn(max = NavigationItemsMaxWidth)
-                                .fillMaxWidth()
-                                .fillMaxHeight()
-                                .padding(vertical = NavigationItemVerticalPadding),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        items.forEach { screen ->
-                            val selected = isSelected(screen)
-                            val onClick = rememberNavigationItemClick(
-                                screen, selected, onItemClick, onSearchItemDoubleClick,
-                            )
+                BumperCycleButton(
+                    label = "LB",
+                    enabled = items.isNotEmpty(),
+                    onClick = {
+                        val targetIndex = cycleNavigationIndex(selectedIndex, items.size, -1)
+                        val target = items[targetIndex]
+                        onItemClick(target, isSelected(target))
+                    },
+                )
 
-                            ShortNavigationBarItem(
+                Row(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items.forEach { screen ->
+                        val selected = isSelected(screen)
+                        val onClick =
+                            rememberNavigationItemClick(
+                                screen = screen,
                                 selected = selected,
-                                onClick = onClick,
-                                modifier = Modifier.weight(1f),
-                                icon = {
-                                    Crossfade(
-                                        targetState = selected,
-                                        animationSpec = motionScheme.fastEffectsSpec(),
-                                        label = "navigationItemIcon",
-                                    ) { isSelected ->
-                                        Icon(
-                                            painter =
-                                                painterResource(
-                                                    if (isSelected) screen.iconIdActive else screen.iconIdInactive,
-                                                ),
-                                            contentDescription = null,
-                                        )
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(screen.titleId),
-                                        maxLines = 1,
-                                    )
-                                },
+                                onItemClick = onItemClick,
+                                onSearchItemDoubleClick = onSearchItemDoubleClick,
                             )
+                        val containerColor =
+                            if (selected) WatchDogsTokens.DedSecMint else WatchDogsTokens.PanelFill
+                        val contentColor =
+                            if (selected) WatchDogsTokens.DedSecMintDarkText else WatchDogsTokens.HudWhite
+                        val borderColor =
+                            if (selected) WatchDogsTokens.DedSecMint else WatchDogsTokens.BorderStroke
+
+                        Box(
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                                    .fillMaxHeight()
+                                    .testTag("nav_tab_${screen.route}")
+                                    .clip(skewedShape)
+                                    .background(containerColor)
+                                    .border(
+                                        width = WatchDogsTokens.PanelBorderWidth,
+                                        color = borderColor,
+                                        shape = skewedShape,
+                                    ).clickable(role = Role.Tab, onClick = onClick)
+                                    .padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    painter =
+                                        painterResource(
+                                            if (selected) screen.iconIdActive else screen.iconIdInactive,
+                                        ),
+                                    contentDescription = null,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(screen.titleId).uppercase(Locale.US),
+                                    fontFamily = BarlowCondensedFontFamily,
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    letterSpacing = 0.6.sp,
+                                    color = contentColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
+
+                BumperCycleButton(
+                    label = "RB",
+                    enabled = items.isNotEmpty(),
+                    onClick = {
+                        val targetIndex = cycleNavigationIndex(selectedIndex, items.size, 1)
+                        val target = items[targetIndex]
+                        onItemClick(target, isSelected(target))
+                    },
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun BumperCycleButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                .fillMaxHeight()
+                .background(WatchDogsTokens.PanelFill)
+                .border(
+                    width = WatchDogsTokens.PanelBorderWidth,
+                    color = WatchDogsTokens.BorderStroke,
+                    shape = RectangleShape,
+                ).clickable(enabled = enabled, onClick = onClick)
+                .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 11.sp,
+            letterSpacing = 0.6.sp,
+            color = WatchDogsTokens.CtOsCyan,
+        )
     }
 }
 
@@ -206,8 +244,10 @@ internal fun rememberNavigationItemClick(
     return remember(screen, selected, onItemClick, onDoubleClick) {
         {
             val currentTime = SystemClock.uptimeMillis()
-            val isDoubleClick = onDoubleClick != null && lastClickTime.longValue != 0L &&
-                currentTime - lastClickTime.longValue <= ViewConfiguration.getDoubleTapTimeout()
+            val isDoubleClick =
+                onDoubleClick != null &&
+                    lastClickTime.longValue != 0L &&
+                    currentTime - lastClickTime.longValue <= ViewConfiguration.getDoubleTapTimeout()
             lastClickTime.longValue = if (isDoubleClick) 0L else currentTime
             if (isDoubleClick) {
                 onDoubleClick?.invoke()
