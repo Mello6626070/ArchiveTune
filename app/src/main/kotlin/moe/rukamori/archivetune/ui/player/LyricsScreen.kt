@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -121,12 +122,15 @@ import moe.rukamori.archivetune.ui.component.LyricsV2
 import moe.rukamori.archivetune.ui.component.PlayerSliderTrack
 import moe.rukamori.archivetune.ui.component.rememberControlledSliderState
 import moe.rukamori.archivetune.ui.menu.LyricsMenu
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.LyricsRenderScreenState
 import moe.rukamori.archivetune.viewmodels.LyricsRenderViewModel
+import moe.rukamori.archivetune.watchdogs.IsometricGridBackground
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import kotlin.coroutines.cancellation.CancellationException
 
 private val AppleMusicFallbackGradient =
@@ -179,12 +183,7 @@ fun LyricsScreen(
     val playerCustomBlur by rememberPreference(PlayerCustomBlurKey, 0f)
     val playerCustomContrast by rememberPreference(PlayerCustomContrastKey, 1f)
     val playerCustomBrightness by rememberPreference(PlayerCustomBrightnessKey, 1f)
-    val foregroundColor =
-        if (lyricsBackground == LyricsBackgroundStyle.FOLLOW_THEME) {
-            MaterialTheme.colorScheme.onSurface
-        } else {
-            Color.White
-        }
+    val foregroundColor = WatchDogsTokens.HudWhite
     val showPlayerControlsState =
         rememberPreference(ShowLyricsPlayerControlsKey, true)
     val showPlayerControls by showPlayerControlsState
@@ -520,50 +519,7 @@ private fun LyricsScreenBackground(
     playerCustomBrightness: Float,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(
-                    if (style == LyricsBackgroundStyle.FOLLOW_THEME) {
-                        MaterialTheme.colorScheme.surface
-                    } else {
-                        Color.Black
-                    },
-                ),
-    ) {
-        when (style) {
-            LyricsBackgroundStyle.DEFAULT -> {
-                AppleMusicBackground(
-                    mediaMetadata = mediaMetadata,
-                    gradientColors = gradientColors,
-                )
-            }
-
-            LyricsBackgroundStyle.FOLLOW_THEME -> Unit
-
-            LyricsBackgroundStyle.COLORING,
-            LyricsBackgroundStyle.CUSTOM,
-            -> {
-                PlayerBackground(
-                    playerBackground =
-                        if (style == LyricsBackgroundStyle.CUSTOM) {
-                            PlayerBackgroundStyle.CUSTOM
-                        } else {
-                            PlayerBackgroundStyle.COLORING
-                        },
-                    mediaMetadata = mediaMetadata,
-                    gradientColors = gradientColors,
-                    disableBlur = disableBlur,
-                    blurRadius = blurRadius,
-                    playerCustomImageUri = playerCustomImageUri,
-                    playerCustomBlur = playerCustomBlur,
-                    playerCustomContrast = playerCustomContrast,
-                    playerCustomBrightness = playerCustomBrightness,
-                )
-            }
-        }
-    }
+    IsometricGridBackground(modifier = modifier.fillMaxSize()) {}
 }
 
 @Composable
@@ -672,72 +628,86 @@ private fun AppleMusicTrackHeader(
             mediaMetadata.artists.joinToString { it.name }
         }
 
-    Row(
-        modifier = modifier.heightIn(min = 64.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(58.dp)
+                        .clip(RoundedCornerShape(0.dp))
+                        .background(WatchDogsTokens.TelemetryFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.HudWhite, RoundedCornerShape(0.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = mediaMetadata.thumbnailUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (mediaMetadata.thumbnailUrl == null) {
+                    Icon(
+                        painter = painterResource(R.drawable.music_note),
+                        contentDescription = null,
+                        tint = WatchDogsTokens.CtOsCyan,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = mediaMetadata.title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = BarlowCondensedFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                    ),
+                    color = foregroundColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = artistText,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = WatchDogsTokens.OnSurfaceMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            AppleMusicHeaderIconButton(
+                iconRes = R.drawable.close,
+                contentDescription = stringResource(R.string.close),
+                foregroundColor = foregroundColor,
+                onClick = onDismissClick,
+            )
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            AppleMusicHeaderIconButton(
+                iconRes = R.drawable.more_horiz,
+                contentDescription = stringResource(R.string.more_options),
+                foregroundColor = foregroundColor,
+                onClick = onMoreClick,
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
         Box(
             modifier =
                 Modifier
-                    .size(58.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(foregroundColor.copy(alpha = 0.18f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            AsyncImage(
-                model = mediaMetadata.thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (mediaMetadata.thumbnailUrl == null) {
-                Icon(
-                    painter = painterResource(R.drawable.music_note),
-                    contentDescription = null,
-                    tint = foregroundColor.copy(alpha = 0.72f),
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(14.dp))
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = mediaMetadata.title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = foregroundColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = artistText,
-                style = MaterialTheme.typography.bodyLarge,
-                color = foregroundColor.copy(alpha = 0.72f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        AppleMusicHeaderIconButton(
-            iconRes = R.drawable.close,
-            contentDescription = stringResource(R.string.close),
-            foregroundColor = foregroundColor,
-            onClick = onDismissClick,
-        )
-
-        Spacer(modifier = Modifier.width(4.dp))
-
-        AppleMusicHeaderIconButton(
-            iconRes = R.drawable.more_horiz,
-            contentDescription = stringResource(R.string.more_options),
-            foregroundColor = foregroundColor,
-            onClick = onMoreClick,
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(WatchDogsTokens.CtOsCyan.copy(alpha = 0.7f)),
         )
     }
 }
@@ -765,15 +735,16 @@ private fun AppleMusicHeaderIconButton(
             modifier =
                 Modifier
                     .size(36.dp)
-                    .clip(CircleShape)
-                    .background(foregroundColor.copy(alpha = 0.18f)),
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(WatchDogsTokens.PanelFill)
+                    .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, RoundedCornerShape(2.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = contentDescription,
-                tint = foregroundColor,
-                modifier = Modifier.size(22.dp),
+                tint = WatchDogsTokens.CtOsCyan,
+                modifier = Modifier.size(20.dp),
             )
         }
     }

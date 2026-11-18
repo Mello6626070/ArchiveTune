@@ -188,6 +188,9 @@ import moe.rukamori.archivetune.ui.component.rememberBottomSheetState
 import moe.rukamori.archivetune.ui.menu.AddToPlaylistDialog
 import moe.rukamori.archivetune.ui.menu.PlayerMenu
 import moe.rukamori.archivetune.ui.player.immersive.ImmersivePlayerEvent
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
+import moe.rukamori.archivetune.watchdogs.IsometricGridBackground
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import moe.rukamori.archivetune.ui.player.immersive.ImmersivePlayerScreen
 import moe.rukamori.archivetune.ui.screens.LOGIN_ROUTE
 import moe.rukamori.archivetune.ui.screens.buildLoginRoute
@@ -715,67 +718,12 @@ fun BottomSheetPlayer(
         label = "dynamicIconButtonColor"
     )
 
-    val TextBackgroundColor =
-        if (playerDesignStyle == PlayerDesignStyle.V9 || playerDesignStyle == PlayerDesignStyle.V10) {
-            dynamicTextColor
-        } else if (playerDesignStyle == PlayerDesignStyle.V7 || playerDesignStyle == PlayerDesignStyle.V8) {
-            Color.White
-        } else {
-            when (playerBackground) {
-                PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
-                PlayerBackgroundStyle.BLUR -> Color.White
-                PlayerBackgroundStyle.GRADIENT -> Color.White
-                PlayerBackgroundStyle.COLORING -> Color.White
-                PlayerBackgroundStyle.BLUR_GRADIENT -> Color.White
-                PlayerBackgroundStyle.GLOW -> Color.White
-                PlayerBackgroundStyle.GLOW_ANIMATED -> Color.White
-                PlayerBackgroundStyle.CUSTOM -> Color.White
-            }
-        }
+    val TextBackgroundColor = WatchDogsTokens.HudWhite
 
-    val icBackgroundColor =
-        if (playerDesignStyle == PlayerDesignStyle.V9 || playerDesignStyle == PlayerDesignStyle.V10) {
-            dynamicBgColor
-        } else if (playerDesignStyle == PlayerDesignStyle.V7 || playerDesignStyle == PlayerDesignStyle.V8) {
-            Color.Black
-        } else {
-            when (playerBackground) {
-                PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
-                PlayerBackgroundStyle.BLUR -> Color.Black
-                PlayerBackgroundStyle.GRADIENT -> Color.Black
-                PlayerBackgroundStyle.COLORING -> Color.Black
-                PlayerBackgroundStyle.BLUR_GRADIENT -> Color.Black
-                PlayerBackgroundStyle.GLOW -> Color.Black
-                PlayerBackgroundStyle.GLOW_ANIMATED -> Color.Black
-                PlayerBackgroundStyle.CUSTOM -> Color.Black
-            }
-        }
+    val icBackgroundColor = WatchDogsTokens.DarkInk
 
     val (textButtonColor, iconButtonColor) =
-        if (playerDesignStyle == PlayerDesignStyle.V9) {
-            Pair(dynamicAccentColor, dynamicIconButtonColor)
-        } else {
-            when (playerButtonsStyle) {
-                PlayerButtonsStyle.DEFAULT -> {
-                    Pair(TextBackgroundColor, icBackgroundColor)
-                }
-
-                PlayerButtonsStyle.SECONDARY -> {
-                    Pair(
-                        MaterialTheme.colorScheme.secondary,
-                        MaterialTheme.colorScheme.onSecondary,
-                    )
-                }
-            }
-        }.let { (tb, ib) ->
-            if (playerDesignStyle == PlayerDesignStyle.V7 || playerDesignStyle == PlayerDesignStyle.V8) {
-                Pair(Color.White, Color.Black)
-            } else if (playerDesignStyle == PlayerDesignStyle.V9) {
-                Pair(dynamicAccentColor, dynamicIconButtonColor)
-            } else {
-                Pair(tb, ib)
-            }
-        }
+        Pair(WatchDogsTokens.CtOsCyan, WatchDogsTokens.CtOsCyanInk)
 
     val download by LocalDownloadUtil.current
         .getDownload(mediaMetadata?.id ?: "")
@@ -961,7 +909,7 @@ fun BottomSheetPlayer(
             QueuePeekHeight
         }
 
-    val dismissedBound = dynamicQueuePeekHeight + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+    val dismissedBound = dynamicQueuePeekHeight
 
     val queueSheetState =
         rememberBottomSheetState(
@@ -1275,6 +1223,7 @@ fun BottomSheetPlayer(
                 onSliderValueChangeFinished = onSliderValueChangeFinished,
                 currentFormat = if (playerDesignStyle == PlayerDesignStyle.V7) currentFormat else null,
                 landscape = landscape,
+                onLyricsClick = { isLyricsScreenVisible = true },
             )
         }
 
@@ -1286,17 +1235,7 @@ fun BottomSheetPlayer(
             playerDesignStyle != PlayerDesignStyle.V9 &&
             playerDesignStyle != PlayerDesignStyle.V10
         ) {
-            PlayerBackground(
-                playerBackground = playerBackground,
-                mediaMetadata = mediaMetadata,
-                gradientColors = gradientColors,
-                disableBlur = disableBlur,
-                blurRadius = blurRadius,
-                playerCustomImageUri = playerCustomImageUri,
-                playerCustomBlur = playerCustomBlur,
-                playerCustomContrast = playerCustomContrast,
-                playerCustomBrightness = playerCustomBrightness,
-            )
+            IsometricGridBackground(modifier = Modifier.fillMaxSize()) {}
         }
 
 // distance
@@ -1570,28 +1509,37 @@ fun BottomSheetPlayer(
                         )
                     }
                 } else {
-                    LandscapePlayerLayout(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(bottom = queueSheetState.collapsedBound)
-                            .windowInsetsPadding(
-                                WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                            ),
-                        artwork = {
-                            Thumbnail(
-                                canvas = artworkCanvas,
-                                sliderPositionProvider = { sliderPosition },
-                                modifier = Modifier.fillMaxSize(),
-                                isPlayerExpanded = state.isExpanded,
-                                applyStatusBarPadding = false,
-                            )
-                        },
-                        controls = {
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                enrichedMetadata?.let { controlsContent(it, true) }
-                            }
-                        },
-                    )
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(bottom = queueSheetState.collapsedBound)
+                                .windowInsetsPadding(
+                                    WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                                ),
+                    ) {
+                        ScoutXProfilerHeaderRibbon(
+                            trackIndex = currentWindowIndex + 1,
+                            totalTracks = queueWindows.size,
+                        )
+                        LandscapePlayerLayout(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            artwork = {
+                                Thumbnail(
+                                    canvas = artworkCanvas,
+                                    sliderPositionProvider = { sliderPosition },
+                                    modifier = Modifier.fillMaxSize(),
+                                    isPlayerExpanded = state.isExpanded,
+                                    applyStatusBarPadding = false,
+                                )
+                            },
+                            controls = {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    enrichedMetadata?.let { controlsContent(it, true) }
+                                }
+                            },
+                        )
+                    }
                 }
             } else {
                 if (playerDesignStyle == PlayerDesignStyle.V5) {
@@ -1872,6 +1820,11 @@ fun BottomSheetPlayer(
                                     ),
                                 ).padding(bottom = queueSheetState.collapsedBound),
                     ) {
+                        ScoutXProfilerHeaderRibbon(
+                            trackIndex = currentWindowIndex + 1,
+                            totalTracks = queueWindows.size,
+                        )
+
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier.weight(1f),
@@ -1881,6 +1834,7 @@ fun BottomSheetPlayer(
                                 sliderPositionProvider = { sliderPosition },
                                 modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection),
                                 isPlayerExpanded = state.isExpanded,
+                                applyStatusBarPadding = false,
                             )
                         }
 
@@ -1888,7 +1842,7 @@ fun BottomSheetPlayer(
                             controlsContent(it, false)
                         }
 
-                        Spacer(Modifier.height(30.dp))
+                        Spacer(Modifier.height(12.dp))
                     }
                 }
             }
@@ -1915,13 +1869,8 @@ fun BottomSheetPlayer(
             state = queueSheetState,
             playerBottomSheetState = state,
             navController = navController,
-            backgroundColor =
-                if (useBlackBackground) {
-                    Color.Black
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainer
-                },
-            onBackgroundColor = queueOnBackgroundColor,
+            backgroundColor = WatchDogsTokens.PanelFill,
+            onBackgroundColor = WatchDogsTokens.HudWhite,
             TextBackgroundColor = TextBackgroundColor,
             textButtonColor = textButtonColor,
             iconButtonColor = iconButtonColor,
@@ -2584,3 +2533,40 @@ private fun Modifier.littlePlayerOverlayGestures(
             }
         }
     }
+
+@Composable
+private fun ScoutXProfilerHeaderRibbon(
+    trackIndex: Int,
+    totalTracks: Int,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(24.dp)
+                .background(WatchDogsTokens.CtOsCyan)
+                .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "NOW PLAYING // PROFILER",
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 12.sp,
+            letterSpacing = 1.sp,
+            color = WatchDogsTokens.CtOsCyanInk,
+            maxLines = 1,
+        )
+        Text(
+            text = "TRK ${trackIndex.coerceAtLeast(1)} / ${totalTracks.coerceAtLeast(1)}",
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            letterSpacing = 0.8.sp,
+            color = WatchDogsTokens.CtOsCyanInk,
+            maxLines = 1,
+        )
+    }
+}

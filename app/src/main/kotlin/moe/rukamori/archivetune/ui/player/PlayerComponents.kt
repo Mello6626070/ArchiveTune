@@ -30,6 +30,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -162,8 +163,10 @@ import moe.rukamori.archivetune.ui.component.PlayerSliderTrack
 import moe.rukamori.archivetune.ui.component.rememberControlledSliderState
 import moe.rukamori.archivetune.ui.component.ResizableIconButton
 import moe.rukamori.archivetune.ui.menu.PlayerMenu
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
 import moe.rukamori.archivetune.ui.theme.PlayerBackgroundColorUtils
 import moe.rukamori.archivetune.ui.theme.PlayerSliderColors
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import moe.rukamori.archivetune.ui.utils.ShowMediaInfo
 import moe.rukamori.archivetune.ui.utils.highRes
 import moe.rukamori.archivetune.utils.makeTimeString
@@ -241,6 +244,7 @@ fun PlayerTitleSection(
     textBackgroundColor: Color,
     navController: NavController,
     state: BottomSheetState,
+    artistColor: Color = textBackgroundColor.copy(alpha = 0.72f),
 ) {
     // Tap/long-press behavior is centralized; this style keeps its own visual rendering.
     val actions =
@@ -258,8 +262,8 @@ fun PlayerTitleSection(
             title = title,
             explicit = mediaMetadata.explicit,
             color = textBackgroundColor,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = BarlowCondensedFontFamily),
+            fontWeight = FontWeight.ExtraBold,
             modifier =
                 Modifier
                     .basicMarquee()
@@ -273,18 +277,18 @@ fun PlayerTitleSection(
         )
     }
 
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(4.dp))
 
     ClickableArtists(
         artists = mediaMetadata.artists,
         onArtistClick = actions.onArtistClick,
-        style = MaterialTheme.typography.titleMedium.copy(color = textBackgroundColor, fontSize = 16.sp),
+        style = MaterialTheme.typography.titleMedium.copy(color = artistColor, fontSize = 14.sp),
         onLongClick = actions.onCopyArtists,
         modifier =
             Modifier
                 .fillMaxWidth()
                 .basicMarquee()
-                .padding(end = 12.dp),
+                .padding(end = 8.dp),
     )
 }
 
@@ -467,36 +471,40 @@ fun PlayerTopActions(
                             }
                         context.startActivity(Intent.createChooser(intent, null))
                     },
-                    shape = RoundedCornerShape(14.dp),
-                    color = textBackgroundColor.copy(alpha = 0.12f),
-                    modifier =
-                        Modifier
-                            .height(44.dp)
-                            .width(44.dp),
+                    shape = RoundedCornerShape(2.dp),
+                    color = WatchDogsTokens.HudLightGrey,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, WatchDogsTokens.BorderStroke.copy(alpha = 0.28f)),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
                             painter = painterResource(R.drawable.share),
                             contentDescription = null,
-                            tint = textBackgroundColor,
-                            modifier = Modifier.size(22.dp),
+                            tint = WatchDogsTokens.DarkInk,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
 
                 Surface(
                     onClick = { playerConnection.toggleLike() },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(2.dp),
                     color =
                         if (currentSongLiked) {
-                            MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
+                            WatchDogsTokens.SignalOrange.copy(alpha = 0.14f)
                         } else {
-                            textBackgroundColor.copy(alpha = 0.12f)
+                            WatchDogsTokens.HudLightGrey
                         },
-                    modifier =
-                        Modifier
-                            .height(44.dp)
-                            .width(44.dp),
+                    border =
+                        androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (currentSongLiked) {
+                                WatchDogsTokens.SignalOrange
+                            } else {
+                                WatchDogsTokens.BorderStroke.copy(alpha = 0.28f)
+                            },
+                        ),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
@@ -511,16 +519,16 @@ fun PlayerTopActions(
                             contentDescription = null,
                             tint =
                                 if (currentSongLiked) {
-                                    MaterialTheme.colorScheme.error
+                                    WatchDogsTokens.SignalOrange
                                 } else {
-                                    textBackgroundColor
+                                    WatchDogsTokens.DarkInk
                                 },
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
 
-                // More menu button - cinematic glass card
+                // More menu button - sharp ScoutX action key
                 Surface(
                     onClick = {
                         menuState.show {
@@ -539,19 +547,17 @@ fun PlayerTopActions(
                             )
                         }
                     },
-                    shape = RoundedCornerShape(14.dp),
-                    color = textBackgroundColor.copy(alpha = 0.12f),
-                    modifier =
-                        Modifier
-                            .height(44.dp)
-                            .width(44.dp),
+                    shape = RoundedCornerShape(2.dp),
+                    color = WatchDogsTokens.HudLightGrey,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, WatchDogsTokens.BorderStroke.copy(alpha = 0.28f)),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
                             painter = painterResource(R.drawable.more_horiz),
                             contentDescription = null,
-                            tint = textBackgroundColor,
-                            modifier = Modifier.size(22.dp),
+                            tint = WatchDogsTokens.DarkInk,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -916,8 +922,9 @@ fun PlayerTimeLabel(
     ) {
         Text(
             text = makeTimeString(sliderPosition ?: position),
-            style = MaterialTheme.typography.labelMedium,
-            color = textBackgroundColor,
+            style = MaterialTheme.typography.labelMedium.copy(fontFamily = BarlowCondensedFontFamily),
+            fontWeight = FontWeight.Bold,
+            color = WatchDogsTokens.CtOsCyan,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.CenterStart),
@@ -944,8 +951,9 @@ fun PlayerTimeLabel(
                 } else {
                     ""
                 },
-            style = MaterialTheme.typography.labelMedium,
-            color = textBackgroundColor,
+            style = MaterialTheme.typography.labelMedium.copy(fontFamily = BarlowCondensedFontFamily),
+            fontWeight = FontWeight.Bold,
+            color = WatchDogsTokens.OnSurfaceMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.CenterEnd),
@@ -1255,23 +1263,20 @@ fun PlayerPlaybackControls(
             ) {
                 val baseLarge = 56.dp
                 val baseSmall = 46.dp
-                val baseGap = 12.dp
+                val baseGap = 10.dp
                 val baseLargeIcon = 28.dp
-                val baseSmallIcon = 22.dp
-                val baseLargeRadius = 18.dp
-                val baseSmallRadius = 16.dp
-                val centerSize = 88.dp
-                val centerPadding = 40.dp
+                val baseSmallIcon = 20.dp
+                val centerSize = 80.dp
+                val centerPadding = 32.dp
                 val sideTotal = (maxWidth - centerSize - centerPadding) / 2f
                 val scale =
                     ((sideTotal - baseGap) / (baseLarge + baseSmall)).coerceAtMost(1f).coerceAtLeast(0.6f)
-                val large = baseLarge * scale
-                val small = baseSmall * scale
+                val large = (baseLarge * scale).coerceAtLeast(44.dp)
+                val small = (baseSmall * scale).coerceAtLeast(44.dp)
                 val gap = baseGap * scale
                 val largeIcon = baseLargeIcon * scale
                 val smallIcon = baseSmallIcon * scale
-                val largeRadius = baseLargeRadius * scale
-                val smallRadius = baseSmallRadius * scale
+                val hudShape = RoundedCornerShape(2.dp)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1292,10 +1297,12 @@ fun PlayerPlaybackControls(
                                 }
                                 playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled
                             },
-                            shape = RoundedCornerShape(smallRadius),
-                            color =
-                                textBackgroundColor.copy(
-                                    alpha = if (shuffleModeEnabled) 0.2f else 0.08f,
+                            shape = hudShape,
+                            color = WatchDogsTokens.PanelFill,
+                            border =
+                                androidx.compose.foundation.BorderStroke(
+                                    WatchDogsTokens.PanelBorderWidth,
+                                    if (shuffleModeEnabled) WatchDogsTokens.DedSecMint else WatchDogsTokens.BorderStroke,
                                 ),
                             modifier = Modifier.size(small),
                         ) {
@@ -1307,9 +1314,11 @@ fun PlayerPlaybackControls(
                                     painter = painterResource(R.drawable.shuffle),
                                     contentDescription = null,
                                     tint =
-                                        textBackgroundColor.copy(
-                                            alpha = if (shuffleModeEnabled) 1f else 0.6f,
-                                        ),
+                                        if (shuffleModeEnabled) {
+                                            WatchDogsTokens.DedSecMint
+                                        } else {
+                                            WatchDogsTokens.OnSurfaceMuted
+                                        },
                                     modifier = Modifier.size(smallIcon),
                                 )
                             }
@@ -1323,8 +1332,13 @@ fun PlayerPlaybackControls(
                                 playerConnection.seekToPrevious()
                             },
                             enabled = canSkipPrevious,
-                            shape = RoundedCornerShape(largeRadius),
-                            color = textBackgroundColor.copy(alpha = 0.15f),
+                            shape = hudShape,
+                            color = WatchDogsTokens.PanelFill,
+                            border =
+                                androidx.compose.foundation.BorderStroke(
+                                    WatchDogsTokens.PanelBorderWidth,
+                                    WatchDogsTokens.BorderStroke,
+                                ),
                             modifier = Modifier.size(large),
                         ) {
                             Box(
@@ -1335,7 +1349,7 @@ fun PlayerPlaybackControls(
                                     painter = painterResource(R.drawable.skip_previous),
                                     contentDescription = null,
                                     tint =
-                                        textBackgroundColor.copy(
+                                        WatchDogsTokens.HudWhite.copy(
                                             alpha = if (canSkipPrevious) 1f else 0.4f,
                                         ),
                                     modifier = Modifier.size(largeIcon),
@@ -1354,12 +1368,17 @@ fun PlayerPlaybackControls(
                                 playerConnection.player.togglePlayPause()
                             }
                         },
-                        shape = RoundedCornerShape(cinematicPlayPauseCorner),
-                        color = textButtonColor,
+                        shape = hudShape,
+                        color = WatchDogsTokens.HudWhite,
+                        border =
+                            androidx.compose.foundation.BorderStroke(
+                                WatchDogsTokens.ScoutXBorderWidth,
+                                if (isPlaying) WatchDogsTokens.CtOsCyan else WatchDogsTokens.HudWhite,
+                            ),
                         modifier =
                             Modifier
-                                .padding(horizontal = 20.dp)
-                                .size(88.dp),
+                                .padding(horizontal = 16.dp)
+                                .size(width = centerSize, height = 68.dp),
                     ) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
@@ -1367,8 +1386,8 @@ fun PlayerPlaybackControls(
                         ) {
                             if (isLoading) {
                                 CircularWavyProgressIndicator(
-                                    modifier = Modifier.size(40.dp),
-                                    color = icBackgroundColor,
+                                    modifier = Modifier.size(36.dp),
+                                    color = WatchDogsTokens.DarkInk,
                                 )
                             } else {
                                 Icon(
@@ -1381,8 +1400,8 @@ fun PlayerPlaybackControls(
                                             },
                                         ),
                                     contentDescription = null,
-                                    tint = icBackgroundColor,
-                                    modifier = Modifier.size(44.dp),
+                                    tint = WatchDogsTokens.DarkInk,
+                                    modifier = Modifier.size(40.dp),
                                 )
                             }
                         }
@@ -1398,8 +1417,13 @@ fun PlayerPlaybackControls(
                                 playerConnection.seekToNext()
                             },
                             enabled = canSkipNext,
-                            shape = RoundedCornerShape(largeRadius),
-                            color = textBackgroundColor.copy(alpha = 0.15f),
+                            shape = hudShape,
+                            color = WatchDogsTokens.PanelFill,
+                            border =
+                                androidx.compose.foundation.BorderStroke(
+                                    WatchDogsTokens.PanelBorderWidth,
+                                    WatchDogsTokens.BorderStroke,
+                                ),
                             modifier = Modifier.size(large),
                         ) {
                             Box(
@@ -1410,7 +1434,7 @@ fun PlayerPlaybackControls(
                                     painter = painterResource(R.drawable.skip_next),
                                     contentDescription = null,
                                     tint =
-                                        textBackgroundColor.copy(
+                                        WatchDogsTokens.HudWhite.copy(
                                             alpha = if (canSkipNext) 1f else 0.4f,
                                         ),
                                     modifier = Modifier.size(largeIcon),
@@ -1430,10 +1454,16 @@ fun PlayerPlaybackControls(
                                 }
                                 playerConnection.player.toggleRepeatMode()
                             },
-                            shape = RoundedCornerShape(smallRadius),
-                            color =
-                                textBackgroundColor.copy(
-                                    alpha = if (repeatMode != Player.REPEAT_MODE_OFF) 0.2f else 0.08f,
+                            shape = hudShape,
+                            color = WatchDogsTokens.PanelFill,
+                            border =
+                                androidx.compose.foundation.BorderStroke(
+                                    WatchDogsTokens.PanelBorderWidth,
+                                    if (repeatMode != Player.REPEAT_MODE_OFF) {
+                                        WatchDogsTokens.DedSecMint
+                                    } else {
+                                        WatchDogsTokens.BorderStroke
+                                    },
                                 ),
                             modifier = Modifier.size(small),
                         ) {
@@ -1451,9 +1481,11 @@ fun PlayerPlaybackControls(
                                         ),
                                     contentDescription = null,
                                     tint =
-                                        textBackgroundColor.copy(
-                                            alpha = if (repeatMode == Player.REPEAT_MODE_OFF) 0.6f else 1f,
-                                        ),
+                                        if (repeatMode == Player.REPEAT_MODE_OFF) {
+                                            WatchDogsTokens.OnSurfaceMuted
+                                        } else {
+                                            WatchDogsTokens.DedSecMint
+                                        },
                                     modifier = Modifier.size(smallIcon),
                                 )
                             }
@@ -1868,6 +1900,7 @@ fun PlayerControlsContent(
     onSliderValueChangeFinished: () -> Unit,
     currentFormat: FormatEntity? = null,
     landscape: Boolean = false,
+    onLyricsClick: (() -> Unit)? = null,
 ) {
     val currentSong by playerConnection.currentSong.collectAsState(initial = null)
     val currentSongLiked = currentSong?.song?.liked == true
@@ -1899,42 +1932,84 @@ fun PlayerControlsContent(
                 )
             },
         ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = PlayerHorizontalPadding),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                PlayerTitleSection(
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(WatchDogsTokens.HudWhite)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    PlayerTitleSection(
+                        mediaMetadata = mediaMetadata,
+                        textBackgroundColor = WatchDogsTokens.DarkInk,
+                        artistColor = WatchDogsTokens.MutedSlateText,
+                        navController = navController,
+                        state = state,
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                PlayerTopActions(
                     mediaMetadata = mediaMetadata,
-                    textBackgroundColor = textBackgroundColor,
+                    playerDesignStyle = playerDesignStyle,
+                    textButtonColor = textButtonColor,
+                    iconButtonColor = iconButtonColor,
+                    textBackgroundColor = WatchDogsTokens.DarkInk,
+                    playerConnection = playerConnection,
                     navController = navController,
+                    menuState = menuState,
                     state = state,
+                    bottomSheetPageState = bottomSheetPageState,
+                    context = context,
+                    currentSongLiked = currentSongLiked,
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            PlayerTopActions(
-                mediaMetadata = mediaMetadata,
-                playerDesignStyle = playerDesignStyle,
-                textButtonColor = textButtonColor,
-                iconButtonColor = iconButtonColor,
-                textBackgroundColor = textBackgroundColor,
-                playerConnection = playerConnection,
-                navController = navController,
-                menuState = menuState,
-                state = state,
-                bottomSheetPageState = bottomSheetPageState,
-                context = context,
-                currentSongLiked = currentSongLiked,
-            )
+            if (onLyricsClick != null) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(26.dp)
+                            .background(WatchDogsTokens.CtOsCyan)
+                            .clickable(onClick = onLyricsClick)
+                            .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "LYRICS // TELEMETRY",
+                        fontFamily = BarlowCondensedFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        letterSpacing = 0.8.sp,
+                        color = WatchDogsTokens.CtOsCyanInk,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "OPEN HUD [>>]",
+                        fontFamily = BarlowCondensedFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 11.sp,
+                        letterSpacing = 0.8.sp,
+                        color = WatchDogsTokens.CtOsCyanInk,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         PlayerSlider(
             sliderStyle = sliderStyle,
             sliderPosition = sliderPosition,

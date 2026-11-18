@@ -44,6 +44,7 @@ import moe.rukamori.archivetune.playback.queues.Queue
 import moe.rukamori.archivetune.canvas.CanvasPlaybackRequest
 import moe.rukamori.archivetune.utils.isLocalMediaId
 import moe.rukamori.archivetune.utils.reportException
+import moe.rukamori.archivetune.watchdogs.dsp.VisualizerFrame
 import java.util.Locale
 
 internal enum class CanvasArtworkRefetchResult {
@@ -98,6 +99,14 @@ class PlayerConnection(
     private var dismissedPlaybackError: PlaybackException? = null
     val waitingForNetworkConnection = service.waitingForNetworkConnection
     val queueRestoreCompleted = service.queueRestoreCompleted
+    val visualizerFrame: kotlinx.coroutines.flow.StateFlow<VisualizerFrame> = service.visualizerEngine.frame
+
+    fun setVisualizerActive(active: Boolean) {
+        if (active) {
+            service.visualizerEngine.setPlaying(player.isPlaying)
+        }
+        service.visualizerEngine.setVisible(active)
+    }
 
     internal val canvasNetworkAllowed = service.canvasPlaybackUseCase.policy
         .map { it.networkAllowed }
@@ -410,6 +419,7 @@ class PlayerConnection(
     }
 
     fun dispose() {
+        service.visualizerEngine.setVisible(false)
         player.removeListener(this)
         metadataExtractionJob?.cancel()
         metadataExtractionJob = null

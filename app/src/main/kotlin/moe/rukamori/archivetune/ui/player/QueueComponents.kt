@@ -78,6 +78,8 @@ import moe.rukamori.archivetune.db.entities.formattedSampleRate
 import moe.rukamori.archivetune.models.ActiveOutputDevice
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.ui.component.ActionPromptDialog
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberPreference
 import kotlin.math.roundToInt
@@ -95,13 +97,21 @@ fun QueueHeader(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    stringResource(R.string.queue),
-                    style = if (showPlaybackControls) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    stringResource(R.string.queue).uppercase(),
+                    style =
+                        (if (showPlaybackControls) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge)
+                            .copy(fontFamily = BarlowCondensedFontFamily, letterSpacing = 0.8.sp),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = WatchDogsTokens.HudWhite,
                 )
                 model.title?.takeIf { it.isNotBlank() }?.let { title ->
-                    Text(title, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
-                        maxLines = if (showPlaybackControls) 2 else 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = WatchDogsTokens.OnSurfaceMuted,
+                        maxLines = if (showPlaybackControls) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             IconButton(onClick = { onAction(QueueAction.ToggleLock) }, enabled = !model.guest) {
@@ -136,8 +146,9 @@ fun QueueHeader(
         }
         Text(
             text = pluralStringResource(if (model.episodeQueue) R.plurals.n_episode else R.plurals.n_song, model.entries.values.size, model.entries.values.size) + " · " + model.duration,
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium.copy(fontFamily = BarlowCondensedFontFamily),
+            fontWeight = FontWeight.Bold,
+            color = WatchDogsTokens.CtOsCyan,
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
         )
         if (showPlaybackControls) QueuePlaybackControls(model, onAction)
@@ -938,17 +949,19 @@ fun QueueCollapsedContentV4(
                         ),
                     ),
         ) {
-            val buttonSize = 48.dp
-            val iconSize = 22.dp
+            val buttonSize = 46.dp
+            val iconSize = 20.dp
+            val hudShape = RoundedCornerShape(2.dp)
 
-            // Queue button (pill)
+            // Queue button (HUD key)
             Box(
                 modifier =
                     Modifier
                         .height(buttonSize)
                         .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(textBackgroundColor.copy(alpha = 0.1f))
+                        .clip(hudShape)
+                        .background(WatchDogsTokens.PanelElevatedFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, hudShape)
                         .clickable { onExpandQueue() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -961,13 +974,14 @@ fun QueueCollapsedContentV4(
                         painter = painterResource(id = R.drawable.queue_music),
                         contentDescription = null,
                         modifier = Modifier.size(iconSize),
-                        tint = textBackgroundColor,
+                        tint = WatchDogsTokens.CtOsCyan,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(id = R.string.queue),
-                        color = textBackgroundColor,
-                        style = MaterialTheme.typography.labelLarge,
+                        text = stringResource(id = R.string.queue).uppercase(),
+                        color = WatchDogsTokens.HudWhite,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = BarlowCondensedFontFamily, letterSpacing = 0.8.sp),
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
                 }
@@ -975,18 +989,17 @@ fun QueueCollapsedContentV4(
 
             Spacer(modifier = Modifier.width(10.dp))
 
-            // Sleep timer button (circle)
+            // Sleep timer button (HUD square key)
             Box(
                 modifier =
                     Modifier
                         .size(buttonSize)
-                        .clip(CircleShape)
-                        .background(
-                            if (sleepTimerEnabled) {
-                                textBackgroundColor.copy(alpha = 0.2f)
-                            } else {
-                                textBackgroundColor.copy(alpha = 0.1f)
-                            },
+                        .clip(hudShape)
+                        .background(WatchDogsTokens.PanelElevatedFill)
+                        .border(
+                            WatchDogsTokens.PanelBorderWidth,
+                            if (sleepTimerEnabled) WatchDogsTokens.DedSecMint else WatchDogsTokens.BorderStroke,
+                            hudShape,
                         ).clickable { onSleepTimerClick() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -997,8 +1010,9 @@ fun QueueCollapsedContentV4(
                     if (enabled) {
                         Text(
                             text = makeTimeString(sleepTimerTimeLeft),
-                            color = textBackgroundColor,
-                            style = MaterialTheme.typography.labelSmall,
+                            color = WatchDogsTokens.DedSecMint,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = BarlowCondensedFontFamily),
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
@@ -1012,7 +1026,7 @@ fun QueueCollapsedContentV4(
                             painter = painterResource(id = R.drawable.bedtime),
                             contentDescription = null,
                             modifier = Modifier.size(iconSize),
-                            tint = textBackgroundColor,
+                            tint = WatchDogsTokens.OnSurfaceMuted,
                         )
                     }
                 }
@@ -1020,14 +1034,15 @@ fun QueueCollapsedContentV4(
 
             Spacer(modifier = Modifier.width(10.dp))
 
-            // Lyrics button (pill)
+            // Lyrics button (HUD key)
             Box(
                 modifier =
                     Modifier
                         .height(buttonSize)
                         .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(textBackgroundColor.copy(alpha = 0.1f))
+                        .clip(hudShape)
+                        .background(WatchDogsTokens.PanelElevatedFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan.copy(alpha = 0.7f), hudShape)
                         .clickable { onShowLyrics() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -1040,13 +1055,14 @@ fun QueueCollapsedContentV4(
                         painter = painterResource(id = R.drawable.lyrics),
                         contentDescription = null,
                         modifier = Modifier.size(iconSize),
-                        tint = textBackgroundColor,
+                        tint = WatchDogsTokens.CtOsCyan,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(id = R.string.lyrics),
-                        color = textBackgroundColor,
-                        style = MaterialTheme.typography.labelLarge,
+                        text = stringResource(id = R.string.lyrics).uppercase(),
+                        color = WatchDogsTokens.HudWhite,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = BarlowCondensedFontFamily, letterSpacing = 0.8.sp),
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
                 }

@@ -16,6 +16,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -51,6 +55,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,6 +103,10 @@ import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.constants.HidePlayerThumbnailKey
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
+import moe.rukamori.archivetune.watchdogs.SpectrumOverlay
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.dsp.SpectrumDisplayMode
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
 import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.PlayerHorizontalPadding
@@ -158,6 +167,16 @@ fun Thumbnail(
     val (backdropBlurAmount) = rememberPreference(BackdropBlurAmountKey, defaultValue = 60)
     val canSkipPrevious by playerConnection.canSkipPrevious.collectAsState()
     val canSkipNext by playerConnection.canSkipNext.collectAsState()
+    val currentFormat by playerConnection.currentFormat.collectAsState(initial = null)
+    val visualizerFrame by playerConnection.visualizerFrame.collectAsState()
+    var spectrumMode by rememberSaveable { mutableStateOf(SpectrumDisplayMode.BARS) }
+
+    LaunchedEffect(isPlayerExpanded, spectrumMode) {
+        playerConnection.setVisualizerActive(isPlayerExpanded && spectrumMode != SpectrumDisplayMode.OFF)
+    }
+    DisposableEffect(Unit) {
+        onDispose { playerConnection.setVisualizerActive(false) }
+    }
 
     // Player background style for consistent theming
     val playerBackground by rememberEnumPreference(
@@ -429,7 +448,8 @@ fun Thumbnail(
                                 modifier =
                                     Modifier
                                         .size(artworkSize)
-                                        .clip(RoundedCornerShape(thumbnailCornerRadius.dp)),
+                                        .clip(RoundedCornerShape(0.dp))
+                                        .border(WatchDogsTokens.ScoutXBorderWidth, WatchDogsTokens.HudWhite, RoundedCornerShape(0.dp)),
                             ) {
                                 if (hidePlayerThumbnail) {
                                     // Show app logo when thumbnail is hidden
@@ -531,6 +551,82 @@ fun Thumbnail(
                                         )
                                     }
                                 }
+
+                                if (shouldUseCanvas) {
+                                    currentFormat?.let { format ->
+                                        val codecLabel = format.codecs?.substringBefore('.')?.uppercase()
+                                            ?: format.mimeType.substringAfter('/').substringBefore(';').uppercase()
+                                        val bitrateKbps = (format.bitrate / 1000).takeIf { it > 0 }
+                                        val formatBadge =
+                                            if (bitrateKbps != null) {
+                                                "$codecLabel // ${bitrateKbps}K"
+                                            } else {
+                                                codecLabel
+                                            }
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .align(Alignment.TopStart)
+                                                    .padding(8.dp)
+                                                    .background(WatchDogsTokens.TelemetryFill.copy(alpha = 0.88f))
+                                                    .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+                                                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                                        ) {
+                                            Text(
+                                                text = formatBadge,
+                                                fontFamily = BarlowCondensedFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp,
+                                                letterSpacing = 0.8.sp,
+                                                color = WatchDogsTokens.CtOsCyan,
+                                            )
+                                        }
+                                    }
+
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .align(Alignment.TopEnd)
+                                                .size(44.dp)
+                                                .clickable { spectrumMode = spectrumMode.next() }
+                                                .padding(8.dp),
+                                        contentAlignment = Alignment.TopEnd,
+                                    ) {
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .background(WatchDogsTokens.TelemetryFill.copy(alpha = 0.88f))
+                                                    .border(
+                                                        WatchDogsTokens.PanelBorderWidth,
+                                                        if (spectrumMode == SpectrumDisplayMode.OFF) {
+                                                            WatchDogsTokens.BorderStroke
+                                                        } else {
+                                                            WatchDogsTokens.DedSecMint
+                                                        },
+                                                    ).padding(horizontal = 6.dp, vertical = 3.dp),
+                                        ) {
+                                            Text(
+                                                text = spectrumMode.label,
+                                                fontFamily = BarlowCondensedFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp,
+                                                letterSpacing = 0.8.sp,
+                                                color =
+                                                    if (spectrumMode == SpectrumDisplayMode.OFF) {
+                                                        WatchDogsTokens.OnSurfaceMuted
+                                                    } else {
+                                                        WatchDogsTokens.DedSecMint
+                                                    },
+                                            )
+                                        }
+                                    }
+
+                                    SpectrumOverlay(
+                                        frame = visualizerFrame,
+                                        mode = spectrumMode,
+                                        modifier = Modifier.align(Alignment.BottomCenter),
+                                    )
+                                }
                             }
                         }
                     }
@@ -560,8 +656,9 @@ fun Thumbnail(
                 textAlign = TextAlign.Center,
                 modifier =
                     Modifier
-                        .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
-                        .padding(8.dp),
+                        .background(WatchDogsTokens.TelemetryFill.copy(alpha = 0.9f), RoundedCornerShape(0.dp))
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan, RoundedCornerShape(0.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
     }

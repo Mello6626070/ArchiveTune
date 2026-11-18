@@ -264,6 +264,8 @@ import moe.rukamori.archivetune.utils.isLocalMediaId
 import moe.rukamori.archivetune.utils.isLowDataModeActive
 import moe.rukamori.archivetune.utils.reportException
 import moe.rukamori.archivetune.utils.retryWithoutPlaybackLoginContext
+import moe.rukamori.archivetune.watchdogs.dsp.FftAudioProcessor
+import moe.rukamori.archivetune.watchdogs.dsp.VisualizerEngine
 import moe.rukamori.archivetune.widget.LoadWidgetInsightsUseCase
 import okhttp3.OkHttpClient
 import timber.log.Timber
@@ -345,6 +347,9 @@ class MusicService :
     lateinit var sponsorBlockPlaybackController: SponsorBlockPlaybackController
 
     private var playbackPreloadConfiguration: PlaybackPreloadConfiguration? = null
+
+    val fftAudioProcessor = FftAudioProcessor()
+    val visualizerEngine = VisualizerEngine(fftAudioProcessor)
 
     private lateinit var audioManager: AudioManager
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -7202,6 +7207,7 @@ class MusicService :
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         super.onIsPlayingChanged(isPlaying)
+        visualizerEngine.setPlaying(isPlaying)
         secondaryCrossfadePlayer?.let { secondaryPlayer ->
             if (isCrossfading && !crossfadeHandoffInProgress) {
                 val isEndOfOutgoingItemPause =
@@ -8283,6 +8289,7 @@ class MusicService :
                             150.toShort(),
                         ),
                         SonicAudioProcessor(),
+                        fftAudioProcessor,
                     ),
                 ).build()
         }
@@ -8698,6 +8705,7 @@ class MusicService :
     }
 
     override fun onDestroy() {
+        visualizerEngine.release()
         binder.release()
         equalizerPlaybackController.detach(this)
         sponsorBlockPlaybackController.detach()

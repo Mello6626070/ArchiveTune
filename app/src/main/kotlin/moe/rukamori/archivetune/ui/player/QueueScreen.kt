@@ -12,6 +12,7 @@ package moe.rukamori.archivetune.ui.player
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -73,7 +75,9 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
 import moe.rukamori.archivetune.utils.joinByBullet
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -112,7 +116,7 @@ fun QueueScreen(
         return
     }
     BackHandler(enabled = visible && model.selectionCount > 0) { onAction(QueueAction.ClearSelection) }
-    BoxWithConstraints(modifier.fillMaxSize().background(background)) {
+    BoxWithConstraints(modifier.fillMaxSize().background(WatchDogsTokens.SlateCanvas)) {
         val scrollingHeader = maxHeight < 560.dp || LocalDensity.current.fontScale >= 1.5f
         val currentIndex = remember(model.entries) { model.entries.values.indexOfFirst { it.current } }
         val listState = rememberLazyListState()
@@ -133,7 +137,7 @@ fun QueueScreen(
         Scaffold(
             modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize()
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-            containerColor = background,
+            containerColor = WatchDogsTokens.SlateCanvas,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (model.selectionCount > 0) {
@@ -248,13 +252,16 @@ private fun QueueSongRow(
     onAction: (QueueAction) -> Unit,
     handle: Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
     val target = when {
-        dragging -> colors.surfaceContainerHighest
-        entry.current -> colors.primaryContainer
-        pureBlack -> colors.surface
-        entry.recommended -> colors.surfaceContainer
-        else -> colors.surfaceContainerLow
+        dragging -> WatchDogsTokens.PanelElevatedFill
+        entry.selected -> WatchDogsTokens.PanelElevatedFill
+        entry.current -> WatchDogsTokens.PanelElevatedFill
+        else -> WatchDogsTokens.PanelFill
+    }
+    val borderColor = when {
+        entry.current -> WatchDogsTokens.DedSecMint
+        entry.selected -> WatchDogsTokens.CtOsCyan
+        else -> WatchDogsTokens.BorderStroke
     }
     val container by animateColorAsState(target, MaterialTheme.motionScheme.fastEffectsSpec(), label = "QueueRowColor")
     val click = remember(entry.id, onAction) { { onAction(QueueAction.Play(entry.id)) } }
@@ -292,8 +299,16 @@ private fun QueueSongRow(
         shapes = shapes,
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
+            .border(WatchDogsTokens.PanelBorderWidth, borderColor, RoundedCornerShape(0.dp))
             .semantics { customActions = accessibility },
-        colors = ListItemDefaults.segmentedColors(containerColor = container),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = container,
+            selectedContainerColor = WatchDogsTokens.PanelElevatedFill,
+            contentColor = WatchDogsTokens.HudWhite,
+            selectedContentColor = WatchDogsTokens.HudWhite,
+            supportingContentColor = WatchDogsTokens.OnSurfaceMuted,
+            overlineContentColor = WatchDogsTokens.DedSecMint,
+        ),
         leadingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!controls.locked) {
@@ -310,9 +325,10 @@ private fun QueueSongRow(
         overlineContent = if (entry.current) {
             {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(if (controls.playing) R.drawable.play else R.drawable.pause), null, Modifier.size(16.dp))
-                    Text(stringResource(if (controls.playing) R.string.playing_desc else R.string.together_playback_paused),
-                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                    Icon(painterResource(if (controls.playing) R.drawable.play else R.drawable.pause), null, Modifier.size(14.dp), tint = WatchDogsTokens.DedSecMint)
+                    Text(stringResource(if (controls.playing) R.string.playing_desc else R.string.together_playback_paused).uppercase(),
+                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = BarlowCondensedFontFamily), fontWeight = FontWeight.Bold,
+                        color = WatchDogsTokens.DedSecMint,
                         modifier = Modifier.padding(start = 4.dp))
                 }
             }
@@ -356,8 +372,13 @@ private fun QueueArtwork(url: String?, current: Boolean, load: Boolean) {
     val pixels = with(LocalDensity.current) { size.roundToPx() }
     val request = remember(context, url, pixels, load) { ImageRequest.Builder(context).data(url.takeIf { load }).size(pixels).build() }
     AsyncImage(request, contentDescription = null, contentScale = ContentScale.Crop,
-        modifier = Modifier.size(size).clip(if (current) MaterialTheme.shapes.large else MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh))
+        modifier = Modifier.size(size).clip(RoundedCornerShape(0.dp))
+            .background(WatchDogsTokens.TelemetryFill)
+            .border(
+                WatchDogsTokens.PanelBorderWidth,
+                if (current) WatchDogsTokens.DedSecMint else WatchDogsTokens.BorderStroke,
+                RoundedCornerShape(0.dp),
+            ))
 }
 
 @Composable

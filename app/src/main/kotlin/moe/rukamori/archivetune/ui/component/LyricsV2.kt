@@ -111,6 +111,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
 import moe.rukamori.archivetune.lyrics.LyricsEntry
@@ -797,7 +798,12 @@ fun LyricsV2(
                             Text(
                                 text = romanizedText,
                                 style = supplementaryTextStyle,
-                                color = textColor.copy(alpha = if (isActive) 0.76f else 0.42f),
+                                color =
+                                    if (isActive) {
+                                        WatchDogsTokens.CtOsCyan
+                                    } else {
+                                        textColor.copy(alpha = 0.42f)
+                                    },
                                 textAlign = textAlign,
                                 modifier =
                                     Modifier
@@ -806,13 +812,16 @@ fun LyricsV2(
                             )
                         }
 
+                        val lineHighlightColor =
+                            if (isActive) WatchDogsTokens.DedSecMint else textColor
+
                         if (item.words != null && isSynced) {
                             LyricsLineV2(
                                 words = item.words!!,
                                 isActive = isActive,
                                 isPast = isPast,
                                 currentPositionProvider = currentPositionProvider,
-                                textColor = textColor,
+                                textColor = lineHighlightColor,
                                 inactiveAlpha = inactiveAlpha,
                                 baseFontSize = lyricsTextSize,
                                 isLineAllBackground = isAllBackground,
@@ -827,7 +836,12 @@ fun LyricsV2(
                             LyricsLineLrcBounce(
                                 text = item.text,
                                 isActive = isActive,
-                                textColor = textColor.copy(alpha = if (isActive) 1f else 0.52f),
+                                textColor =
+                                    if (isActive) {
+                                        WatchDogsTokens.DedSecMint
+                                    } else {
+                                        textColor.copy(alpha = 0.48f)
+                                    },
                                 fontSize = lyricsTextSize,
                                 lineSpacing = lyricsLineSpacing,
                                 isAllBackground = isAllBackground,
@@ -846,7 +860,12 @@ fun LyricsV2(
                                         lineHeight = (lyricsTextSize * lyricsLineSpacing).sp,
                                         fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
                                     ),
-                                color = textColor.copy(alpha = if (isActive) 1f else 0.52f),
+                                color =
+                                    if (isActive) {
+                                        WatchDogsTokens.DedSecMint
+                                    } else {
+                                        textColor.copy(alpha = 0.48f)
+                                    },
                                 textAlign = textAlign,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -856,7 +875,12 @@ fun LyricsV2(
                             Text(
                                 text = translationText,
                                 style = supplementaryTextStyle,
-                                color = textColor.copy(alpha = if (isActive) 0.76f else 0.42f),
+                                color =
+                                    if (isActive) {
+                                        WatchDogsTokens.CtOsCyan
+                                    } else {
+                                        textColor.copy(alpha = 0.42f)
+                                    },
                                 textAlign = textAlign,
                                 modifier =
                                     Modifier
@@ -891,11 +915,17 @@ fun LyricsV2(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 16.dp),
-                shapes = ButtonDefaults.shapes(),
+                shape = RoundedCornerShape(2.dp),
+                colors =
+                    ButtonDefaults.filledTonalButtonColors(
+                        containerColor = WatchDogsTokens.CtOsCyan,
+                        contentColor = WatchDogsTokens.CtOsCyanInk,
+                    ),
             ) {
                 Text(
-                    text = "Resume",
+                    text = "RESUME SYNC",
                     style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
                 )
             }
         }
