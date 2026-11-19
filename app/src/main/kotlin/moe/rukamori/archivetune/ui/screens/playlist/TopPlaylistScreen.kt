@@ -100,6 +100,7 @@ import moe.rukamori.archivetune.ui.utils.sendAddMissingDownloads
 import moe.rukamori.archivetune.ui.utils.sendRemoveDownloads
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.viewmodels.TopPlaylistViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -531,7 +532,7 @@ fun TopPlaylistScreen(
             headerItems = headerItems,
         )
 
-        TopAppBar(
+        WatchDogsTopAppBar(
             colors =
                 if (transparentAppBar) {
                     TopAppBarDefaults.topAppBarColors(

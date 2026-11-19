@@ -133,6 +133,7 @@ import moe.rukamori.archivetune.viewmodels.HistoryViewModel
 import moe.rukamori.archivetune.viewmodels.RemoteHistoryUiState
 import java.time.format.DateTimeFormatter
 import moe.rukamori.archivetune.ui.component.IconButton as AppIconButton
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun HistoryScreen(
@@ -455,7 +456,7 @@ fun HistoryScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             if (!showSearchBar) {
-                LargeFlexibleTopAppBar(
+                WatchDogsTopAppBar(
                     title = {
                         Text(
                             text =

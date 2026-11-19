@@ -59,6 +59,7 @@ import moe.rukamori.archivetune.viewmodels.CanvasSettingsDialog
 import moe.rukamori.archivetune.viewmodels.CanvasSettingsState
 import moe.rukamori.archivetune.viewmodels.CanvasSettingsUiModel
 import moe.rukamori.archivetune.viewmodels.CanvasSettingsViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun CanvasSettings(
@@ -93,7 +94,7 @@ private fun CanvasSettingsContent(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.archivetune_canvas)) },
                 navigationIcon = {
                     IconButton(

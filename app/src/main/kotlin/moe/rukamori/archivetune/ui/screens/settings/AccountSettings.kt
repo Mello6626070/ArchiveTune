@@ -124,6 +124,7 @@ import moe.rukamori.archivetune.viewmodels.AccountChannelUiModel
 import moe.rukamori.archivetune.viewmodels.AccountChannelsState
 import moe.rukamori.archivetune.viewmodels.HomeViewModel
 import java.util.UUID
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 private val AccountContentMaxWidth = 840.dp
 private val AvatarSize = 72.dp
@@ -267,7 +268,7 @@ fun AccountSettings(
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            LargeFlexibleTopAppBar(
+            WatchDogsTopAppBar(
                 title = {
                     Column {
                         Text(

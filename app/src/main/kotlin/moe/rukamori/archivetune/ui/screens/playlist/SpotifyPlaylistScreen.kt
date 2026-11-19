@@ -103,6 +103,7 @@ import moe.rukamori.archivetune.ui.utils.sendAddMissingDownloads
 import moe.rukamori.archivetune.ui.utils.sendRemoveDownloads
 import moe.rukamori.archivetune.utils.makeTimeString
 import kotlin.math.abs
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -562,7 +563,7 @@ fun SpotifyPlaylistScreen(
             headerItems = if (!isSearching && playlist != null) 1 else 0,
         )
 
-        TopAppBar(
+        WatchDogsTopAppBar(
             colors = topAppBarColors,
             title = {
                 if (isSearching) {

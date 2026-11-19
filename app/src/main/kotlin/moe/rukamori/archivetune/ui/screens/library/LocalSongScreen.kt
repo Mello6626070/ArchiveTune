@@ -122,6 +122,7 @@ import java.text.Collator
 import java.time.LocalDateTime
 import java.util.Locale
 import kotlin.math.roundToInt
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(
     ExperimentalFoundationApi::class,
@@ -379,7 +380,7 @@ fun LocalSongScreen(
                                 .padding(top = 8.dp, bottom = 4.dp),
                     ) {}
                 } else {
-                    LargeFlexibleTopAppBar(
+                    WatchDogsTopAppBar(
                         title = {
                             Text(
                                 text = stringResource(R.string.local_history),

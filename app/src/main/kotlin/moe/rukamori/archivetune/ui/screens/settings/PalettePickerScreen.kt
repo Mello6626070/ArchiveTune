@@ -118,6 +118,7 @@ import moe.rukamori.archivetune.ui.theme.ThemeSeedPaletteCodec
 import moe.rukamori.archivetune.ui.theme.palette.TonalPalettes
 import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.rememberPreference
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 private enum class SeedRole {
     PRIMARY,
@@ -1003,7 +1004,7 @@ fun PalettePickerScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.color_palette)) },
                 navigationIcon = {
                     IconButton(
@@ -1188,7 +1189,7 @@ fun ThemeCreatorScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(text = stringResource(R.string.theme_creator_title)) },
                 navigationIcon = {
                     IconButton(
@@ -1270,7 +1271,7 @@ fun ThemeCreatorScreen(navController: NavController) {
                     Modifier
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                         .fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
                 Column(Modifier.padding(16.dp)) {
@@ -1355,7 +1356,7 @@ private fun SimpleThemePreview(
             modifier
                 .fillMaxWidth()
                 .aspectRatio(1.38f)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         DynamicSVGImage(
@@ -1440,7 +1441,7 @@ private fun SelectableMiniPalette(
 
     Surface(
         modifier = modifier.scale(scale),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(0.dp),
         color =
             if (isSelected) {
                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
@@ -1553,7 +1554,7 @@ private fun SeedRolePicker(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(0.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1591,11 +1592,11 @@ private fun SeedChip(
     Surface(
         modifier =
             modifier
-                .clip(RoundedCornerShape(999.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .clickable(onClick = onClick),
         color = container,
         contentColor = content,
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(0.dp),
         shadowElevation = if (selected) 6.dp else 0.dp,
     ) {
         Text(
@@ -1655,7 +1656,7 @@ private fun SeedColorEditor(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(0.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -1679,7 +1680,7 @@ private fun SeedColorEditor(
                     )
                     Text(text = hex, style = MaterialTheme.typography.titleSmall)
                 }
-                Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Surface(shape = RoundedCornerShape(0.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(
                         modifier =
                             Modifier
@@ -1745,7 +1746,7 @@ private fun RgbSlider(
     onValueChange: (Int) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(shape = RoundedCornerShape(10.dp), color = color.copy(alpha = 0.18f)) {
+        Surface(shape = RoundedCornerShape(0.dp), color = color.copy(alpha = 0.18f)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,

@@ -158,7 +158,14 @@ fun ArchiveTuneTheme(
             )
         }
 
-    val sharpHudShapes = WatchDogsTokens.Shapes
+    val sharpHudShapes =
+        Shapes(
+            extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+            small = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+            medium = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+            large = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+            extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+        )
 
     CompositionLocalProvider(
         LocalArchiveTuneFontPreference provides fontPreference,

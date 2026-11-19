@@ -457,9 +457,26 @@ object LyricsUtils {
     fun parseLyrics(lyrics: String): List<LyricsEntry> {
         val normalizedLyrics = normalizeLyricsText(lyrics)
         if (QRCParser.isQrc(normalizedLyrics)) {
+            val translationsByTimeMs = linkedMapOf<Long, String>()
+            normalizedLyrics.lineSequence().forEach { line ->
+                val trimmed = line.trim()
+                val match = YRC_LINE_REGEX.matchEntire(trimmed) ?: return@forEach
+                val startMs = match.groupValues[1].toLongOrNull() ?: return@forEach
+                val body = match.groupValues[2]
+                if (!YRC_WORD_TIME_REGEX.containsMatchIn(body)) {
+                    val clean = cleanInlineWordTimingText(body)
+                    if (clean.isNotEmpty() && !translationsByTimeMs.containsKey(startMs)) {
+                        translationsByTimeMs[startMs] = clean
+                    }
+                }
+            }
             return QRCParser.parseQrc(normalizedLyrics).map { line ->
+                val lineStartMs = (line.startTime * 1000.0).toLong()
+                val candidateTranslation =
+                    translationsByTimeMs[lineStartMs]
+                        ?.takeIf { !it.equals(line.text.trim(), ignoreCase = true) }
                 LyricsEntry(
-                    time = (line.startTime * 1000.0).toLong(),
+                    time = lineStartMs,
                     text = line.text,
                     words =
                         line.words
@@ -472,6 +489,7 @@ object LyricsUtils {
                             }.takeIf { it.isNotEmpty() },
                     agent = line.agent,
                     durationMs = ((line.endTime - line.startTime) * 1000.0).toLong().coerceAtLeast(0L),
+                    providerTranslationText = candidateTranslation,
                 )
             }
         }
@@ -796,7 +814,7 @@ object LyricsUtils {
         return mergedByTime.values.toList()
     }
 
-    private fun cleanInlineWordTimingText(text: String): String =
+    internal fun cleanInlineWordTimingText(text: String): String =
         text
             .replace(ENHANCED_LRC_WORD_TIME_REGEX, "")
             .replace(INLINE_MILLISECONDS_TIME_REGEX, "")

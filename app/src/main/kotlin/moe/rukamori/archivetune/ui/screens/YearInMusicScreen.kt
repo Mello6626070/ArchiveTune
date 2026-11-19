@@ -110,6 +110,8 @@ import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.YearInMusicUiState
 import moe.rukamori.archivetune.viewmodels.YearInMusicViewModel
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsSubScreenHeader
 import java.text.NumberFormat
 import kotlin.coroutines.resume
 
@@ -128,8 +130,8 @@ private val RecapLime = Color(0xFFDFFF3E)
 private val RecapInk = Color(0xFF151515)
 
 private object RecapTokens {
-    val SectionRadius = 24.dp
-    val ItemRadius = 18.dp
+    val SectionRadius = 0.dp
+    val ItemRadius = 0.dp
     val ShareVerticalPadding = 14.dp
 }
 
@@ -202,12 +204,26 @@ private fun YearInMusicRecapScreen(
         }
     }
 
-    Box(
+    Column(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(RecapBlack),
+                .background(WatchDogsTokens.SlateCanvas),
     ) {
+        if (!isShareCaptureMode) {
+            WatchDogsSubScreenHeader(
+                title = stringResource(R.string.year_in_music),
+                tag = "ARCHIVE",
+                onBack = navController::navigateUp,
+            )
+        }
+        Box(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(RecapBlack),
+        ) {
         RecapBackdrop(
             enabled = !disableBlur && !isShareCaptureMode,
             modifier = Modifier.fillMaxSize(),
@@ -313,6 +329,7 @@ private fun YearInMusicRecapScreen(
                             .widthIn(max = 168.dp),
                 )
             }
+        }
         }
     }
 }
@@ -614,7 +631,7 @@ private fun IntroRecapCard(
                         rotationZ = -18f
                         translationX = 44f
                         translationY = 30f
-                    }.clip(RoundedCornerShape(18.dp))
+                    }.clip(RoundedCornerShape(0.dp))
                     .background(
                         Brush.linearGradient(
                             colors = listOf(Color(0xFFFFE569), RecapPink, Color(0xFFFF8A42)),
@@ -690,7 +707,7 @@ private fun IntroRecapCard(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(RecapInk)
                         .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center,
@@ -818,11 +835,11 @@ private fun TopSongRecapCard(
                     modifier =
                         Modifier
                             .size(220.dp)
-                            .clip(RoundedCornerShape(26.dp))
+                            .clip(RoundedCornerShape(0.dp))
                             .border(
                                 width = 2.dp,
                                 color = RecapCream.copy(alpha = 0.82f),
-                                shape = RoundedCornerShape(26.dp),
+                                shape = RoundedCornerShape(0.dp),
                             ),
                 )
                 Text(
@@ -1082,7 +1099,7 @@ private fun SummaryRankColumn(
     modifier: Modifier = Modifier,
 ) {
     val imageModel = rememberShareSafeImageRequest(imageData)
-    val imageShape = if (circularImage) CircleShape else RoundedCornerShape(14.dp)
+    val imageShape = if (circularImage) CircleShape else RoundedCornerShape(0.dp)
 
     Column(
         modifier = modifier,
@@ -1110,7 +1127,7 @@ private fun SummaryRankColumn(
                 modifier =
                     Modifier
                         .graphicsLayer { rotationZ = -4f }
-                        .clip(RoundedCornerShape(7.dp))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(RecapLime)
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.titleMedium,
@@ -1168,7 +1185,7 @@ private fun PassportStamp(
             text = label,
             modifier =
                 Modifier
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(Color.White.copy(alpha = 0.72f))
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelSmall,
@@ -1184,7 +1201,7 @@ private fun PassportStamp(
             modifier =
                 Modifier
                     .size(width = 82.dp, height = 62.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(Color.White.copy(alpha = 0.5f))
                     .border(
                         width = 2.dp,
@@ -1192,7 +1209,7 @@ private fun PassportStamp(
                             Brush.horizontalGradient(
                                 colors = listOf(Color.White, RecapLime, Color.White),
                             ),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(0.dp),
                     ),
         )
         Text(
@@ -1294,12 +1311,12 @@ private fun HeroMetricTile(
     Column(
         modifier =
             modifier
-                .clip(RoundedCornerShape(RecapTokens.SectionRadius))
+                .clip(RoundedCornerShape(0.dp))
                 .background(RecapCream.copy(alpha = 0.13f))
                 .border(
                     width = 1.dp,
                     color = RecapCream.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(RecapTokens.SectionRadius),
+                    shape = RoundedCornerShape(0.dp),
                 ).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -1389,7 +1406,7 @@ private fun RankedAlbumRow(
             modifier =
                 Modifier
                     .size(46.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .clip(RoundedCornerShape(0.dp)),
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -1429,12 +1446,12 @@ private fun RankedRowContainer(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(RecapTokens.ItemRadius))
+                .clip(RoundedCornerShape(0.dp))
                 .background(RecapSurfaceHigh.copy(alpha = 0.82f))
                 .border(
                     width = 1.dp,
                     color = RecapCream.copy(alpha = 0.08f),
-                    shape = RoundedCornerShape(RecapTokens.ItemRadius),
+                    shape = RoundedCornerShape(0.dp),
                 ).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1490,7 +1507,7 @@ private fun RecapStatRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(RecapTokens.SectionRadius))
+                .clip(RoundedCornerShape(0.dp))
                 .background(RecapSurfaceHigh.copy(alpha = 0.72f))
                 .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1534,12 +1551,12 @@ private fun RecapChip(
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(999.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(color.copy(alpha = 0.2f))
                 .border(
                     width = 1.dp,
                     color = color.copy(alpha = 0.34f),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(0.dp),
                 ).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1565,12 +1582,12 @@ private fun RecapBadge(text: String) {
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(999.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(RecapCream.copy(alpha = 0.14f))
                 .border(
                     width = 1.dp,
                     color = RecapCream.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(0.dp),
                 ).padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

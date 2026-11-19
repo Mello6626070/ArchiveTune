@@ -69,6 +69,7 @@ import moe.rukamori.archivetune.ui.component.MediaDetailIconAction
 import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.joinByBullet
 import moe.rukamori.archivetune.utils.makeTimeString
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun SpotifyLikedSongsScreen(
@@ -234,7 +235,7 @@ private fun SpotifyLikedSongsContent(
             }
         }
 
-        TopAppBar(
+        WatchDogsTopAppBar(
             colors =
                 if (showTopBarTitle) {
                     TopAppBarDefaults.topAppBarColors(

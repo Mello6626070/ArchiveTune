@@ -124,6 +124,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import android.graphics.Color as AndroidColor
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -248,7 +249,7 @@ fun StatsScreen(
                 .fillMaxSize()
                 .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeFlexibleTopAppBar(
+            WatchDogsTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.stats),
@@ -607,7 +608,7 @@ private fun StatsStatusScreen(
 ) {
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.stats)) },
                 navigationIcon = {
                     IconButton(
@@ -925,7 +926,7 @@ private fun StatsYearPickerDialog(
                         text = year.toString(),
                         modifier =
                             Modifier
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(RoundedCornerShape(0.dp))
                                 .background(
                                     if (isSelected) {
                                         MaterialTheme.colorScheme.primary
@@ -1418,7 +1419,7 @@ private fun ListeningByDayChart(
                                     Modifier
                                         .width(24.dp)
                                         .height((80 * animatedFraction).dp.coerceAtLeast(2.dp))
-                                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                        .clip(RoundedCornerShape(0.dp))
                                         .background(barColor),
                             )
                         }
@@ -1511,7 +1512,7 @@ private fun ListeningByHourChart(
                                 Modifier
                                     .fillMaxWidth()
                                     .height((48 * animatedFraction).dp.coerceAtLeast(2.dp))
-                                    .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
+                                    .clip(RoundedCornerShape(0.dp))
                                     .background(barColor),
                         )
                     }

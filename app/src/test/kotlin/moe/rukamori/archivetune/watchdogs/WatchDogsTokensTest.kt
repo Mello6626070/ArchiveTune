@@ -22,20 +22,27 @@ import kotlin.math.min
 class WatchDogsTokensTest {
     @Test
     fun ctOsColorTokens_matchDesignSpecification() {
-        assertEquals(Color(0xFF0A0D12), WatchDogsTokens.SlateCanvas)
-        assertEquals(Color(0xFF131924), WatchDogsTokens.GridLine)
-        assertEquals(Color(0xFF141923), WatchDogsTokens.PanelFill)
-        assertEquals(Color(0xFF121722), WatchDogsTokens.NavStripFill)
-        assertEquals(Color(0xFF05070A), WatchDogsTokens.TelemetryFill)
-        assertEquals(Color(0xFF263142), WatchDogsTokens.BorderStroke)
-        assertEquals(Color(0xFF1FB6F0), WatchDogsTokens.CtOsCyan)
-        assertEquals(Color(0xFF159CD8), WatchDogsTokens.CtOsCyanDark)
+        assertEquals(Color(0xFF1A1F2B), WatchDogsTokens.SlateCanvas)
+        assertEquals(Color(0xFF232A38), WatchDogsTokens.GridLine)
+        assertEquals(Color(0xFF121822), WatchDogsTokens.PanelFill)
+        assertEquals(Color(0xFF1E2533), WatchDogsTokens.PanelElevatedFill)
+        assertEquals(Color(0xFF1B2230), WatchDogsTokens.NavStripFill)
+        assertEquals(Color(0xFF141923), WatchDogsTokens.TelemetryFill)
+        assertEquals(Color(0xFF2D3648), WatchDogsTokens.BorderStroke)
+        assertEquals(Color(0xFF3D4657), WatchDogsTokens.BorderSubtle)
+        assertEquals(Color(0xFF25E2FF), WatchDogsTokens.CtOsCyan)
+        assertEquals(Color(0xFF1AC8E5), WatchDogsTokens.CtOsCyanDark)
+        assertEquals(Color(0xFF141923), WatchDogsTokens.CtOsCyanInk)
         assertEquals(Color(0xFF2CE5A7), WatchDogsTokens.DedSecMint)
-        assertEquals(Color(0xFF052017), WatchDogsTokens.DedSecMintDarkText)
+        assertEquals(Color(0xFF141923), WatchDogsTokens.DedSecMintDarkText)
         assertEquals(Color(0xFFE8441A), WatchDogsTokens.SignalOrange)
         assertEquals(Color(0xFFFFFFFF), WatchDogsTokens.HudWhite)
         assertEquals(Color(0xFFF4F6F9), WatchDogsTokens.HudLightGrey)
-        assertEquals(Color(0xFF4A5568), WatchDogsTokens.MutedSlateText)
+        assertEquals(Color(0xFF475569), WatchDogsTokens.MutedSlateText)
+        assertEquals(Color(0xFF475569), WatchDogsTokens.MutedLightText)
+        assertEquals(Color(0xFF9AB0C8), WatchDogsTokens.OnSurfaceMuted)
+        assertEquals(Color(0xFFB8C4D8), WatchDogsTokens.MutedInactiveTab)
+        assertEquals(Color(0xFF141923), WatchDogsTokens.DarkInk)
     }
 
     @Test

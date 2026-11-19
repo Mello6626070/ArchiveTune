@@ -90,6 +90,7 @@ import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.CachePlaylistViewModel
 import java.time.LocalDateTime
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -382,7 +383,7 @@ fun CachePlaylistScreen(
             headerItems = headerItems,
         )
 
-        TopAppBar(
+        WatchDogsTopAppBar(
             scrollBehavior = scrollBehavior,
             colors =
                 if (transparentAppBar) {

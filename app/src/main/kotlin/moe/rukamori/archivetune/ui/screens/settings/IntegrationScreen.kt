@@ -95,6 +95,7 @@ import moe.rukamori.archivetune.ui.component.TextFieldDialog
 import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.utils.resetAuthWebViewSession
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 private val SpotifyAccountIconSize = 44.dp
 private const val SpotifyLoginUserAgent =
@@ -121,7 +122,7 @@ fun IntegrationScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.integration)) },
                 navigationIcon = {
                     IconButton(
@@ -432,7 +433,7 @@ private fun SpotifyLoginSheet(
         modifier = Modifier.fillMaxHeight(),
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = RoundedCornerShape(0.dp),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(

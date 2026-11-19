@@ -349,7 +349,7 @@ fun PlayerMenu(
         }
 
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(0.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -364,7 +364,7 @@ fun PlayerMenu(
                     modifier =
                         Modifier
                             .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -383,7 +383,7 @@ fun PlayerMenu(
                     modifier =
                         Modifier
                             .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp)),
+                            .clip(RoundedCornerShape(0.dp)),
                 )
             }
 
@@ -1013,7 +1013,7 @@ private fun PlayerVolumeCard(
     val safeVolume = volume.coerceIn(0f, 1f)
 
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(0.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -1039,7 +1039,7 @@ private fun PlayerVolumeCard(
             }
 
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(0.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.fillMaxWidth(),
             ) {

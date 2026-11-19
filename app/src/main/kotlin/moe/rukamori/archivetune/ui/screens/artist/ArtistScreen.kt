@@ -153,6 +153,7 @@ import moe.rukamori.archivetune.viewmodels.ArtistBlockState
 import moe.rukamori.archivetune.viewmodels.ArtistEvent
 import moe.rukamori.archivetune.viewmodels.ArtistViewModel
 import java.util.Locale
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -1019,7 +1020,7 @@ fun ArtistScreen(
     }
 
     // Top App Bar
-    TopAppBar(
+    WatchDogsTopAppBar(
         title = {
             val animatedAlpha by animateFloatAsState(
                 targetValue = if (!transparentAppBar) 1f else 0f,

@@ -114,6 +114,7 @@ import moe.rukamori.archivetune.viewmodels.MusicTogetherStatusUiModel
 import moe.rukamori.archivetune.viewmodels.MusicTogetherUiModel
 import moe.rukamori.archivetune.viewmodels.MusicTogetherViewModel
 import moe.rukamori.archivetune.ui.component.IconButton as AtIconButton
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,7 +166,7 @@ fun MusicTogetherScreen(
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.music_together)) },
                 navigationIcon = {
                     AtIconButton(
@@ -1222,7 +1223,7 @@ private fun AccentIcon(
         modifier =
             modifier
                 .size(size)
-                .clip(RoundedCornerShape(size / 3))
+                .clip(RoundedCornerShape(0.dp))
                 .background(accent.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center,
     ) {

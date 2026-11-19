@@ -169,7 +169,7 @@ fun Thumbnail(
     val canSkipNext by playerConnection.canSkipNext.collectAsState()
     val currentFormat by playerConnection.currentFormat.collectAsState(initial = null)
     val visualizerFrame by playerConnection.visualizerFrame.collectAsState()
-    var spectrumMode by rememberSaveable { mutableStateOf(SpectrumDisplayMode.BARS) }
+    var spectrumMode by rememberSaveable { mutableStateOf(SpectrumDisplayMode.WAVE) }
 
     LaunchedEffect(isPlayerExpanded, spectrumMode) {
         playerConnection.setVisualizerActive(isPlayerExpanded && spectrumMode != SpectrumDisplayMode.OFF)

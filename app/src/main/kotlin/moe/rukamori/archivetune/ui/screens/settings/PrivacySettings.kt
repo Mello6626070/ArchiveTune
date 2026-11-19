@@ -53,6 +53,7 @@ import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.ResetListeningStatsState
 import moe.rukamori.archivetune.viewmodels.ResetListeningStatsViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -163,7 +164,7 @@ fun PrivacySettings(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.settings_behavior_title)) },
                 navigationIcon = {
                     IconButton(

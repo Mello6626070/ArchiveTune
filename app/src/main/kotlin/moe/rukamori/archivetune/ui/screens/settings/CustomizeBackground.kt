@@ -85,6 +85,7 @@ import moe.rukamori.archivetune.constants.PlayerCustomContrastKey
 import moe.rukamori.archivetune.constants.PlayerCustomImageUriKey
 import moe.rukamori.archivetune.utils.rememberPreference
 import kotlin.math.roundToInt
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 private const val DEFAULT_BLUR = 0f
 private const val DEFAULT_CONTRAST = 1f
@@ -143,7 +144,7 @@ fun CustomizeBackground(navController: NavController) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            MediumFlexibleTopAppBar(
+            WatchDogsTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.customize_background_title),

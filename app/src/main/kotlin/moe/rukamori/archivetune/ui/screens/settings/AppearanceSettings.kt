@@ -147,6 +147,7 @@ import moe.rukamori.archivetune.viewmodels.PlaylistTagUiModel
 import moe.rukamori.archivetune.viewmodels.PlaylistTagsScreenState
 import moe.rukamori.archivetune.viewmodels.PlaylistTagsViewModel
 import kotlin.math.roundToInt
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -562,7 +563,7 @@ fun AppearanceSettings(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.appearance)) },
                 navigationIcon = {
                     IconButton(
@@ -1328,11 +1329,11 @@ private fun SliderStyleOptionCard(
         modifier =
             modifier
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .border(
                     1.dp,
                     if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                    RoundedCornerShape(16.dp),
+                    RoundedCornerShape(0.dp),
                 ).clickable(onClick = onClick)
                 .padding(16.dp),
     ) {

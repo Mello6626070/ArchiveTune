@@ -9,7 +9,10 @@
 
 package moe.rukamori.archivetune.ui.component
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,29 +21,30 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 
 @Composable
 fun NewActionButton(
@@ -52,45 +56,56 @@ fun NewActionButton(
     backgroundColor: Color = Color.Unspecified,
     contentColor: Color = Color.Unspecified,
 ) {
-    val containerColor = if (backgroundColor.isSpecified) backgroundColor else MaterialTheme.colorScheme.surfaceContainerHigh
-    val actionContentColor = if (contentColor.isSpecified) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val containerColor = if (backgroundColor.isSpecified) backgroundColor else WatchDogsTokens.PanelElevatedFill
+    val actionContentColor = if (contentColor.isSpecified) contentColor else WatchDogsTokens.CtOsCyan
 
-    FilledTonalButton(
+    Surface(
         onClick = onClick,
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = 96.dp),
+                .heightIn(min = 76.dp),
         enabled = enabled,
-        shape = ButtonDefaults.squareShape,
-        colors =
-            ButtonDefaults.filledTonalButtonColors(
-                containerColor = containerColor,
-                contentColor = actionContentColor,
-            ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+        shape = RectangleShape,
+        color = containerColor,
+        contentColor = actionContentColor,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Box(
-                modifier = Modifier.size(28.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                icon()
-            }
-
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(WatchDogsTokens.CtOsCyan),
             )
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    icon()
+                }
+
+                Text(
+                    text = text.uppercase(),
+                    fontFamily = BarlowCondensedFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 11.sp,
+                    color = WatchDogsTokens.HudWhite,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.basicMarquee(),
+                )
+            }
         }
     }
 }
@@ -112,7 +127,14 @@ fun NewMenuItem(
             trailingContent = trailingContent,
             supportingContent = supportingContent,
             modifier = Modifier.padding(horizontal = 4.dp),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            colors =
+                ListItemDefaults.colors(
+                    containerColor = Color.Transparent,
+                    headlineColor = WatchDogsTokens.HudWhite,
+                    leadingIconColor = WatchDogsTokens.CtOsCyan,
+                    supportingColor = WatchDogsTokens.OnSurfaceMuted,
+                    trailingIconColor = WatchDogsTokens.OnSurfaceMuted,
+                ),
             tonalElevation = 0.dp,
         )
     }
@@ -126,7 +148,7 @@ fun NewMenuItem(
             onClick = onClick,
             enabled = enabled,
             modifier = modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
+            shape = RectangleShape,
             color = Color.Transparent,
         ) {
             content()
@@ -140,11 +162,12 @@ fun NewMenuSectionHeader(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
+        text = text.uppercase(),
+        fontFamily = FontFamily.Monospace,
+        fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+        color = WatchDogsTokens.CtOsCyan,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 10.dp),
     )
 }
 
@@ -161,12 +184,12 @@ fun NewActionGrid(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         rows.forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 row.forEach { action ->
                     NewActionButton(
@@ -206,15 +229,15 @@ fun NewMenuContent(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         headerContent?.invoke()
         actionGrid?.invoke()
 
         if (actionGrid != null && menuItems != null) {
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(vertical = 12.dp),
+                color = WatchDogsTokens.BorderStroke,
             )
         }
 
@@ -231,21 +254,21 @@ fun NewIconButton(
     backgroundColor: Color = Color.Unspecified,
     contentColor: Color = Color.Unspecified,
 ) {
-    val containerColor = if (backgroundColor.isSpecified) backgroundColor else MaterialTheme.colorScheme.surfaceContainerHigh
-    val iconContentColor = if (contentColor.isSpecified) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val containerColor = if (backgroundColor.isSpecified) backgroundColor else WatchDogsTokens.PanelElevatedFill
+    val iconContentColor = if (contentColor.isSpecified) contentColor else WatchDogsTokens.CtOsCyan
 
-    FilledTonalIconButton(
+    Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.size(36.dp),
         enabled = enabled,
-        shapes = IconButtonDefaults.shapes(),
-        colors =
-            IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = containerColor,
-                contentColor = iconContentColor,
-            ),
+        shape = RectangleShape,
+        color = containerColor,
+        contentColor = iconContentColor,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
     ) {
-        icon()
+        Box(contentAlignment = Alignment.Center) {
+            icon()
+        }
     }
 }
 
@@ -271,8 +294,9 @@ fun MenuSurfaceSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RectangleShape,
+        color = WatchDogsTokens.PanelFill,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(content = content)

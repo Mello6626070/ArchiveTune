@@ -57,19 +57,19 @@ object AiLyricsDocumentParser {
                 val syncedLineKey = syncedMatch.groupValues[1].filterNot { it.isWhitespace() }
                 if (!seenSyncedLineKeys.add(syncedLineKey)) return@forEach
 
-                val content = syncedMatch.groupValues[3]
+                val content = LyricsUtils.cleanInlineWordTimingText(syncedMatch.groupValues[3])
                 val segmentId =
                     if (content.isBlank()) {
                         null
                     } else {
-                        segments.size.also { segments.add(AiLyricsSegment(it, content.trim())) }
+                        segments.size.also { segments.add(AiLyricsSegment(it, content)) }
                     }
                 templates.add(
                     LineTemplate(
                         prefix = syncedMatch.groupValues[1],
                         separator = syncedMatch.groupValues[2],
                         suffix = syncedMatch.groupValues[4],
-                        content = content.trim(),
+                        content = content,
                         segmentId = segmentId,
                         original = line,
                     ),
@@ -114,7 +114,8 @@ object AiLyricsDocumentParser {
             val elements = document.getElementsByTagName("*")
             for (index in 0 until elements.length) {
                 val element = elements.item(index) as? Element ?: continue
-                if (!element.tagName.endsWith("p", ignoreCase = true)) continue
+                val localTag = element.localName ?: element.tagName.substringAfter(':')
+                if (!localTag.equals("p", ignoreCase = true)) continue
                 val text = element.textContent?.trim().orEmpty()
                 if (text.isBlank()) continue
                 val segmentId = segments.size

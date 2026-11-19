@@ -60,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -102,7 +103,7 @@ fun DefaultDialog(
         ) {
             Surface(
                 modifier = Modifier.heightIn(max = maxHeight),
-                shape = RoundedCornerShape(2.dp),
+                shape = RectangleShape,
                 color = WatchDogsTokens.PanelFill,
                 contentColor = WatchDogsTokens.HudWhite,
                 border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
@@ -210,7 +211,7 @@ fun ActionPromptDialog(
         ) {
             Surface(
                 modifier = Modifier.heightIn(max = maxHeight),
-                shape = RoundedCornerShape(2.dp),
+                shape = RectangleShape,
                 color = WatchDogsTokens.PanelFill,
                 contentColor = WatchDogsTokens.HudWhite,
                 border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
@@ -305,7 +306,7 @@ fun ListDialog(
         ) {
             Surface(
                 modifier = Modifier.heightIn(max = maxHeight),
-                shape = RoundedCornerShape(2.dp),
+                shape = RectangleShape,
                 color = WatchDogsTokens.PanelFill,
                 contentColor = WatchDogsTokens.HudWhite,
                 border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),

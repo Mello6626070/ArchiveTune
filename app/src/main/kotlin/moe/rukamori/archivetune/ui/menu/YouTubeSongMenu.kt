@@ -241,7 +241,7 @@ fun YouTubeSongMenu(
     }
 
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(0.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -269,7 +269,7 @@ fun YouTubeSongMenu(
                     modifier =
                         Modifier
                             .size(ListThumbnailSize)
-                            .clip(RoundedCornerShape(ThumbnailCornerRadius)),
+                            .clip(RoundedCornerShape(0.dp)),
                 ) {
                     AsyncImage(
                         model = song.thumbnail,
@@ -277,7 +277,7 @@ fun YouTubeSongMenu(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(ThumbnailCornerRadius)),
+                                .clip(RoundedCornerShape(0.dp)),
                     )
                 }
             },

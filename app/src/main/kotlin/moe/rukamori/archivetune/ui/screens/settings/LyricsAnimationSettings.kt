@@ -38,6 +38,7 @@ import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.rememberPreference
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +50,7 @@ fun LyricsAnimationSettings(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(text = stringResource(R.string.lyrics_animation_style)) },
                 navigationIcon = {
                     IconButton(

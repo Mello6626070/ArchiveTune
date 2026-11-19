@@ -193,7 +193,7 @@ fun YouTubePlaylistMenu(
     )
 
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(0.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -442,7 +442,7 @@ fun YouTubePlaylistMenu(
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
-                                        .clip(RoundedCornerShape(ThumbnailCornerRadius)),
+                                        .clip(RoundedCornerShape(0.dp)),
                             )
                         }
                     },

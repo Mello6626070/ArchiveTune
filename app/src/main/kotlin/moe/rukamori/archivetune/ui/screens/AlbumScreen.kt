@@ -113,6 +113,7 @@ import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.AlbumUiState
 import moe.rukamori.archivetune.viewmodels.AlbumViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -636,7 +637,7 @@ fun AlbumScreen(
                 )
             }
 
-        TopAppBar(
+        WatchDogsTopAppBar(
             modifier = Modifier.align(Alignment.TopCenter),
             colors = topAppBarColors,
             scrollBehavior = scrollBehavior,

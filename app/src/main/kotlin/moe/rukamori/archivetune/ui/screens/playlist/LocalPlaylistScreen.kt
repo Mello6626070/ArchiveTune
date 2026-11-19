@@ -142,6 +142,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import timber.log.Timber
 import java.time.LocalDateTime
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @SuppressLint("RememberReturnType")
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -1139,7 +1140,7 @@ fun LocalPlaylistScreen(
                 )
             }
 
-        TopAppBar(
+        WatchDogsTopAppBar(
             colors = topAppBarColors,
             title = {
                 if (selection) {

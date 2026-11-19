@@ -89,6 +89,7 @@ import moe.rukamori.archivetune.viewmodels.LogcatUiEntry
 import moe.rukamori.archivetune.viewmodels.LogcatUiModel
 import moe.rukamori.archivetune.viewmodels.LogcatViewModel
 import moe.rukamori.archivetune.ui.component.IconButton as ArchiveTuneIconButton
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun LogcatScreen(
@@ -330,7 +331,7 @@ private fun LogcatTopBar(
     onExport: () -> Unit,
     scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior,
 ) {
-    MediumFlexibleTopAppBar(
+    WatchDogsTopAppBar(
         title = {
             Text(
                 text = stringResource(R.string.debug_logs),

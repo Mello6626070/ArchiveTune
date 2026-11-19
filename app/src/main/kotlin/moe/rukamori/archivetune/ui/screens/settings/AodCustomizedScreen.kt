@@ -129,6 +129,7 @@ import moe.rukamori.archivetune.ui.utils.supportsArtworkGlowShadow
 import moe.rukamori.archivetune.ui.utils.toComposeShape
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Immutable
 private data class AodPreviewSettings(
@@ -285,7 +286,7 @@ fun AodCustomizedScreen(navController: NavController) {
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            LargeFlexibleTopAppBar(
+            WatchDogsTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.aod_customize_title),

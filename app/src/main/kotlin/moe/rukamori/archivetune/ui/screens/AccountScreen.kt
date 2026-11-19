@@ -51,6 +51,7 @@ import moe.rukamori.archivetune.ui.utils.navigateToAlbum
 import moe.rukamori.archivetune.ui.utils.navigateToArtist
 import moe.rukamori.archivetune.viewmodels.AccountContentType
 import moe.rukamori.archivetune.viewmodels.AccountViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -199,7 +200,7 @@ fun AccountScreen(
         }
     }
 
-    TopAppBar(
+    WatchDogsTopAppBar(
         title = { Text(stringResource(R.string.account)) },
         navigationIcon = {
             IconButton(

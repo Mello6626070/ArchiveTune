@@ -64,6 +64,7 @@ import moe.rukamori.archivetune.viewmodels.AndroidAutoSettingsEvent
 import moe.rukamori.archivetune.viewmodels.AndroidAutoSettingsState
 import moe.rukamori.archivetune.viewmodels.AndroidAutoSettingsUiModel
 import moe.rukamori.archivetune.viewmodels.AndroidAutoSettingsViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 private val primaryAndroidAutoActions =
     AndroidAutoCustomAction.entries.filterNot { it == AndroidAutoCustomAction.NONE }
@@ -125,7 +126,7 @@ private fun AndroidAutoSettingsContent(
     Scaffold(
         modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing),
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.android_auto)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

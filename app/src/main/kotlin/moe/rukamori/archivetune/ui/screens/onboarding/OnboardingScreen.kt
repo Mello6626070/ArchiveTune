@@ -18,6 +18,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -61,6 +64,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -83,6 +87,7 @@ import moe.rukamori.archivetune.onboarding.OnboardingPermissionUiModel
 import moe.rukamori.archivetune.onboarding.OnboardingScreenState
 import moe.rukamori.archivetune.onboarding.OnboardingUiState
 import moe.rukamori.archivetune.onboarding.OnboardingViewModel
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 
 @Composable
 fun OnboardingRoute(
@@ -351,34 +356,36 @@ private fun LoginPage(
                     Modifier
                         .widthIn(max = OnboardingContentMaxWidth)
                         .fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                tonalElevation = 1.dp,
+                shape = RectangleShape,
+                color = WatchDogsTokens.PanelFill,
+                contentColor = WatchDogsTokens.HudWhite,
+                border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+                tonalElevation = 0.dp,
             ) {
                 Row(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        modifier = Modifier.size(72.dp),
-                        shape = MaterialShapes.Sunny.toShape(0),
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(64.dp),
+                        shape = RectangleShape,
+                        color = WatchDogsTokens.PanelElevatedFill,
+                        contentColor = WatchDogsTokens.CtOsCyan,
+                        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 painter = painterResource(R.drawable.account),
                                 contentDescription = null,
-                                modifier = Modifier.size(34.dp),
+                                modifier = Modifier.size(30.dp),
                             )
                         }
                     }
                     Text(
                         text = stringResource(R.string.onboarding_login_optional),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = WatchDogsTokens.OnSurfaceMuted,
                     )
                 }
             }
@@ -427,50 +434,62 @@ private fun LoginBenefitRow(
 ) {
     val onClick = remember(onLogin) { { onLogin() } }
 
-    SegmentedListItem(
+    Surface(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        shape = RectangleShape,
+        color = WatchDogsTokens.PanelFill,
+        contentColor = WatchDogsTokens.HudWhite,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         modifier =
             Modifier
                 .widthIn(max = OnboardingContentMaxWidth)
                 .fillMaxWidth()
-                .heightIn(min = 88.dp),
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        leadingContent = {
+                .heightIn(min = 76.dp),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Surface(
-                modifier = Modifier.size(56.dp),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
+                modifier = Modifier.size(48.dp),
+                shape = RectangleShape,
+                color = WatchDogsTokens.PanelElevatedFill,
+                contentColor = WatchDogsTokens.CtOsCyan,
+                border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(benefit.iconResId),
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
-        },
-        supportingContent = {
-            Text(
-                text = stringResource(benefit.descriptionResId),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        trailingContent = {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(benefit.titleResId),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = WatchDogsTokens.HudWhite,
+                )
+                Text(
+                    text = stringResource(benefit.descriptionResId),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = WatchDogsTokens.OnSurfaceMuted,
+                )
+            }
             Icon(
                 painter = painterResource(R.drawable.arrow_forward),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = WatchDogsTokens.CtOsCyan,
             )
-        },
-    ) {
-        Text(
-            text = stringResource(benefit.titleResId),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        }
     }
 }
 
@@ -618,11 +637,12 @@ private fun SunnyIdentityPanel(
                 Modifier
                     .fillMaxWidth(0.80f)
                     .aspectRatio(1f),
-            shape = MaterialShapes.Sunny.toShape(0),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            tonalElevation = 2.dp,
-            shadowElevation = 1.dp,
+            shape = RectangleShape,
+            color = WatchDogsTokens.PanelFill,
+            contentColor = WatchDogsTokens.CtOsCyan,
+            border = BorderStroke(2.dp, WatchDogsTokens.CtOsCyan),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -656,9 +676,10 @@ private fun OnboardingMetadataPills(uiState: OnboardingUiState) {
 @Composable
 private fun PassivePill(text: String) {
     Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        shape = RectangleShape,
+        color = WatchDogsTokens.PanelElevatedFill,
+        contentColor = WatchDogsTokens.CtOsCyan,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
     ) {
         Text(
             text = text,
@@ -775,14 +796,15 @@ private fun CommunitySpotlight(actions: ImmutableList<OnboardingCommunityActionU
                 .widthIn(max = OnboardingContentMaxWidth)
                 .fillMaxWidth()
                 .padding(bottom = 14.dp),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 1.dp,
+        shape = RectangleShape,
+        color = WatchDogsTokens.PanelFill,
+        contentColor = WatchDogsTokens.HudWhite,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+        tonalElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.padding(18.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             actions.forEach { action ->
                 Surface(
@@ -790,15 +812,16 @@ private fun CommunitySpotlight(actions: ImmutableList<OnboardingCommunityActionU
                         Modifier
                             .weight(1f)
                             .aspectRatio(1f),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    shape = RectangleShape,
+                    color = WatchDogsTokens.PanelElevatedFill,
+                    contentColor = WatchDogsTokens.CtOsCyan,
+                    border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(action.iconResId),
                             contentDescription = null,
-                            modifier = Modifier.size(30.dp),
+                            modifier = Modifier.size(28.dp),
                         )
                     }
                 }
@@ -823,10 +846,11 @@ private fun ExpressivePageHeader(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Surface(
-            modifier = Modifier.size(88.dp),
-            shape = MaterialShapes.Sunny.toShape(0),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.size(76.dp),
+            shape = RectangleShape,
+            color = WatchDogsTokens.PanelFill,
+            contentColor = WatchDogsTokens.CtOsCyan,
+            border = BorderStroke(2.dp, WatchDogsTokens.CtOsCyan),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -879,24 +903,28 @@ private fun PermissionRow(
             }
         }
 
-    SegmentedListItem(
+    Surface(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        shape = RectangleShape,
+        color = WatchDogsTokens.PanelFill,
+        contentColor = WatchDogsTokens.HudWhite,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         modifier =
             Modifier
                 .widthIn(max = OnboardingContentMaxWidth)
                 .fillMaxWidth()
-                .heightIn(min = 88.dp),
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = 76.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PermissionIcon(permission = permission)
@@ -904,13 +932,14 @@ private fun PermissionRow(
                     text = stringResource(permission.titleResId),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
+                    color = WatchDogsTokens.HudWhite,
                 )
             }
             Text(
                 text = stringResource(permission.descriptionResId),
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = WatchDogsTokens.OnSurfaceMuted,
             )
             Box(
                 modifier = Modifier.fillMaxWidth(),
@@ -927,32 +956,26 @@ private fun PermissionRow(
 
 @Composable
 private fun PermissionIcon(permission: OnboardingPermissionUiModel) {
-    val containerColor =
+    val accentColor =
         when (permission.status) {
-            OnboardingPermissionStatus.ALLOWED -> MaterialTheme.colorScheme.primary
-            OnboardingPermissionStatus.NEEDS_ACTION -> MaterialTheme.colorScheme.tertiary
-            OnboardingPermissionStatus.ALLOWED_BY_INSTALL -> MaterialTheme.colorScheme.secondary
-            OnboardingPermissionStatus.UNAVAILABLE -> MaterialTheme.colorScheme.surfaceVariant
-        }
-    val contentColor =
-        when (permission.status) {
-            OnboardingPermissionStatus.ALLOWED -> MaterialTheme.colorScheme.onPrimary
-            OnboardingPermissionStatus.NEEDS_ACTION -> MaterialTheme.colorScheme.onTertiary
-            OnboardingPermissionStatus.ALLOWED_BY_INSTALL -> MaterialTheme.colorScheme.onSecondary
-            OnboardingPermissionStatus.UNAVAILABLE -> MaterialTheme.colorScheme.onSurfaceVariant
+            OnboardingPermissionStatus.ALLOWED -> WatchDogsTokens.DedSecMint
+            OnboardingPermissionStatus.NEEDS_ACTION -> WatchDogsTokens.SignalOrange
+            OnboardingPermissionStatus.ALLOWED_BY_INSTALL -> WatchDogsTokens.CtOsCyan
+            OnboardingPermissionStatus.UNAVAILABLE -> WatchDogsTokens.OnSurfaceMuted
         }
 
     Surface(
-        shape = MaterialTheme.shapes.large,
-        color = containerColor,
-        contentColor = contentColor,
-        modifier = Modifier.size(56.dp),
+        shape = RectangleShape,
+        color = WatchDogsTokens.PanelElevatedFill,
+        contentColor = accentColor,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, accentColor),
+        modifier = Modifier.size(48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 painter = painterResource(permission.iconResId),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
     }
@@ -968,16 +991,17 @@ private fun PermissionStatusAction(
     if (action != null) {
         FilledTonalButton(
             onClick = { onPermissionAction(action) },
-            shapes = ButtonDefaults.shapes(),
+            shape = RectangleShape,
             contentPadding = ButtonDefaults.SmallContentPadding,
         ) {
             Text(text = stringResource(R.string.allow))
         }
     } else {
         Surface(
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            shape = RectangleShape,
+            color = WatchDogsTokens.PanelElevatedFill,
+            contentColor = WatchDogsTokens.DedSecMint,
+            border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         ) {
             Text(
                 text = stringResource(permission.status.labelResId()),
@@ -998,50 +1022,62 @@ private fun CommunityRow(
 ) {
     val onClick = remember(action, onCommunityAction) { { onCommunityAction(action) } }
 
-    SegmentedListItem(
+    Surface(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        shape = RectangleShape,
+        color = WatchDogsTokens.PanelFill,
+        contentColor = WatchDogsTokens.HudWhite,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         modifier =
             Modifier
                 .widthIn(max = OnboardingContentMaxWidth)
                 .fillMaxWidth()
-                .heightIn(min = 88.dp),
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        leadingContent = {
+                .heightIn(min = 76.dp),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Surface(
-                modifier = Modifier.size(56.dp),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                modifier = Modifier.size(48.dp),
+                shape = RectangleShape,
+                color = WatchDogsTokens.PanelElevatedFill,
+                contentColor = WatchDogsTokens.CtOsCyan,
+                border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(action.iconResId),
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
-        },
-        supportingContent = {
-            Text(
-                text = stringResource(action.descriptionResId),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        trailingContent = {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(action.titleResId),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = WatchDogsTokens.HudWhite,
+                )
+                Text(
+                    text = stringResource(action.descriptionResId),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = WatchDogsTokens.OnSurfaceMuted,
+                )
+            }
             Icon(
                 painter = painterResource(R.drawable.arrow_forward),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = WatchDogsTokens.CtOsCyan,
             )
-        },
-    ) {
-        Text(
-            text = stringResource(action.titleResId),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        }
     }
 }
 

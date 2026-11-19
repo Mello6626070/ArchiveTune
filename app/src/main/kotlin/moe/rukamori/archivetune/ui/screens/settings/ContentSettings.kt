@@ -57,6 +57,7 @@ import moe.rukamori.archivetune.viewmodels.AiContentFilterSettingsEffect
 import moe.rukamori.archivetune.viewmodels.AiContentFilterSettingsState
 import moe.rukamori.archivetune.viewmodels.ContentSettingsViewModel
 import java.util.Locale
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun ContentSettings(
@@ -249,7 +250,7 @@ fun ContentSettings(
         }
     }
 
-    TopAppBar(
+    WatchDogsTopAppBar(
         title = { Text(stringResource(R.string.content)) },
         navigationIcon = {
             IconButton(

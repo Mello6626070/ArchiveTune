@@ -17,8 +17,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -50,7 +53,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
@@ -60,12 +62,9 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -79,6 +78,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -86,17 +86,22 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.google.common.collect.ImmutableList
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.HISTORY_DURATION_DEFAULT
 import moe.rukamori.archivetune.constants.HISTORY_DURATION_RANGE
+import moe.rukamori.archivetune.ui.theme.InterFontFamily
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.ui.components.formatWatchDogsSwitchLabel
 import kotlin.math.roundToInt
 
 val LocalPreferenceInGroup = compositionLocalOf { false }
@@ -105,15 +110,15 @@ enum class PreferenceGroupPosition { Single, First, Middle, Last }
 
 val LocalPreferenceGroupPosition = compositionLocalOf<PreferenceGroupPosition?> { null }
 
-private val PreferenceGroupLargeCorner = 28.dp
-private val PreferenceGroupSmallCorner = 6.dp
-private val PreferenceGroupHorizontalPadding = 26.dp
-private val PreferenceEntryMinHeight = 88.dp
-private val PreferenceEntryHorizontalPadding = 22.dp
-private val PreferenceEntryVerticalPadding = 18.dp
+private val PreferenceGroupLargeCorner = 0.dp
+private val PreferenceGroupSmallCorner = 0.dp
+private val PreferenceGroupHorizontalPadding = 10.dp
+private val PreferenceEntryMinHeight = 60.dp
+private val PreferenceEntryHorizontalPadding = 12.dp
+private val PreferenceEntryVerticalPadding = 10.dp
 
 @Composable
-private fun rememberPreferenceIconShape(): Shape = MaterialShapes.Ghostish.toShape()
+private fun rememberPreferenceIconShape(): Shape = RectangleShape
 
 private fun segmentedPreferenceItemShape(
     index: Int,
@@ -215,37 +220,46 @@ fun PreferenceEntry(
                     modifier =
                         Modifier
                             .align(Alignment.CenterVertically)
-                            .size(44.dp)
-                            .clip(preferenceIconShape),
+                            .size(36.dp)
+                            .background(WatchDogsTokens.PanelElevatedFill)
+                            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, RectangleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+                    CompositionLocalProvider(LocalContentColor provides WatchDogsTokens.CtOsCyan) {
                         icon()
                     }
                 }
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(12.dp))
             }
 
             Column(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier.weight(1f),
             ) {
-                ProvideTextStyle(MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) {
+                ProvideTextStyle(
+                    MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = InterFontFamily,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = WatchDogsTokens.HudWhite,
+                    ),
+                ) {
                     title()
                 }
                 if (description != null) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontFamily = InterFontFamily,
+                        fontSize = 11.sp,
+                        color = WatchDogsTokens.OnSurfaceMuted,
                     )
                 }
                 content?.invoke()
             }
 
             if (trailingContent != null) {
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(12.dp))
                 Box(modifier = Modifier.align(Alignment.CenterVertically)) {
                     trailingContent()
                 }
@@ -254,18 +268,19 @@ fun PreferenceEntry(
     }
 
     Card(
-        shape = resolvedShape,
+        shape = RectangleShape,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         colors =
             CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                containerColor = WatchDogsTokens.PanelFill,
             ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier =
             modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = if (inGroup) 0.dp else 16.dp,
-                    vertical = if (inGroup) 0.dp else 3.dp,
+                    horizontal = if (inGroup) 0.dp else 10.dp,
+                    vertical = if (inGroup) 0.dp else 2.dp,
                 ).graphicsLayer {
                     scaleX = scale
                     scaleY = scale
@@ -295,22 +310,23 @@ fun <T> SegmentedPreference(
         icon = icon,
         isEnabled = isEnabled,
         content = {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             SingleChoiceSegmentedButtonRow(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 values.forEachIndexed { index, value ->
                     SegmentedButton(
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = values.size),
+                        shape = RectangleShape,
                         onClick = { onValueSelected(value) },
                         selected = value == selectedValue,
                         enabled = isEnabled,
+                        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
                         colors =
                             SegmentedButtonDefaults.colors(
-                                activeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                activeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                inactiveContainerColor = MaterialTheme.colorScheme.surface,
-                                inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+                                activeContainerColor = WatchDogsTokens.CtOsCyan,
+                                activeContentColor = WatchDogsTokens.DarkInk,
+                                inactiveContainerColor = WatchDogsTokens.PanelElevatedFill,
+                                inactiveContentColor = WatchDogsTokens.HudWhite,
                             ),
                     ) {
                         Text(
@@ -498,15 +514,16 @@ private fun <T : Any> MultiSelectPreferenceBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = RectangleShape,
+        containerColor = WatchDogsTokens.PanelFill,
+        contentColor = WatchDogsTokens.HudWhite,
         dragHandle = {
-            BottomSheetDefaults.DragHandle(
-                width = 48.dp,
-                height = 5.dp,
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+            Box(
+                modifier =
+                    Modifier
+                        .padding(vertical = 12.dp)
+                        .size(width = 48.dp, height = 4.dp)
+                        .background(WatchDogsTokens.CtOsCyan),
             )
         },
     ) {
@@ -576,29 +593,33 @@ private fun MultiSelectPreferenceOption(
 ) {
     val containerColor =
         if (checked) {
-            MaterialTheme.colorScheme.secondaryContainer
+            WatchDogsTokens.CtOsCyan
         } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+            WatchDogsTokens.PanelElevatedFill
         }
     val contentColor =
         if (checked) {
-            MaterialTheme.colorScheme.onSecondaryContainer
+            WatchDogsTokens.DarkInk
         } else {
-            MaterialTheme.colorScheme.onSurface
+            WatchDogsTokens.HudWhite
         }
 
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .clip(MaterialTheme.shapes.extraLarge)
+                .heightIn(min = 56.dp)
+                .clip(RectangleShape)
                 .background(containerColor)
-                .toggleable(
+                .border(
+                    width = WatchDogsTokens.PanelBorderWidth,
+                    color = if (checked) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderStroke,
+                    shape = RectangleShape,
+                ).toggleable(
                     value = checked,
                     onValueChange = onCheckedChange,
                     role = Role.Checkbox,
-                ).padding(horizontal = 20.dp, vertical = 12.dp),
+                ).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -610,7 +631,7 @@ private fun MultiSelectPreferenceOption(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(12.dp))
         Checkbox(
             checked = checked,
             onCheckedChange = null,
@@ -660,15 +681,16 @@ private fun <T> PreferenceSelectionBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = RectangleShape,
+        containerColor = WatchDogsTokens.PanelFill,
+        contentColor = WatchDogsTokens.HudWhite,
         dragHandle = {
-            BottomSheetDefaults.DragHandle(
-                width = 48.dp,
-                height = 5.dp,
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+            Box(
+                modifier =
+                    Modifier
+                        .padding(vertical = 12.dp)
+                        .size(width = 48.dp, height = 4.dp)
+                        .background(WatchDogsTokens.CtOsCyan),
             )
         },
     ) {
@@ -727,26 +749,30 @@ private fun PreferenceSelectionOption(
     onClick: () -> Unit,
 ) {
     val containerColor =
-        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
+        if (selected) WatchDogsTokens.CtOsCyan else WatchDogsTokens.PanelElevatedFill
     val contentColor =
-        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+        if (selected) WatchDogsTokens.DarkInk else WatchDogsTokens.HudWhite
     val descriptionColor =
-        if (selected) contentColor.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+        if (selected) WatchDogsTokens.DarkInk.copy(alpha = 0.8f) else WatchDogsTokens.OnSurfaceMuted
 
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (description == null) 72.dp else 96.dp)
+                .heightIn(min = if (description == null) 56.dp else 72.dp)
                 .alpha(if (enabled) 1f else 0.5f)
-                .clip(MaterialTheme.shapes.extraLarge)
+                .clip(RectangleShape)
                 .background(containerColor)
-                .selectable(
+                .border(
+                    width = WatchDogsTokens.PanelBorderWidth,
+                    color = if (selected) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderStroke,
+                    shape = RectangleShape,
+                ).selectable(
                     selected = selected,
                     enabled = enabled,
                     onClick = onClick,
                     role = Role.RadioButton,
-                ).padding(horizontal = 24.dp, vertical = 20.dp),
+                ).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
@@ -755,7 +781,7 @@ private fun PreferenceSelectionOption(
         ) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 color = contentColor,
                 maxLines = 2,
@@ -765,7 +791,7 @@ private fun PreferenceSelectionOption(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = descriptionColor,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -774,13 +800,22 @@ private fun PreferenceSelectionOption(
         }
 
         if (selected) {
-            Spacer(Modifier.width(16.dp))
-            Icon(
-                painter = painterResource(R.drawable.check),
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(28.dp),
-            )
+            Spacer(Modifier.width(12.dp))
+            Box(
+                modifier =
+                    Modifier
+                        .size(16.dp)
+                        .background(WatchDogsTokens.DedSecMint)
+                        .border(1.dp, WatchDogsTokens.DarkInk, RectangleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.check),
+                    contentDescription = null,
+                    tint = WatchDogsTokens.DarkInk,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
         }
     }
 }
@@ -790,15 +825,17 @@ private fun PreferenceValueChip(text: String) {
     Box(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                .padding(horizontal = 16.dp, vertical = 7.dp),
+                .clip(RectangleShape)
+                .background(WatchDogsTokens.PanelElevatedFill)
+                .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan, RectangleShape)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
+            color = WatchDogsTokens.CtOsCyan,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -834,38 +871,56 @@ fun SwitchPreference(
         description = description,
         icon = icon,
         trailingContent = {
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                enabled = isEnabled,
-                thumbContent = {
-                    AnimatedContent(
-                        targetState = checked,
-                        transitionSpec = {
-                            fadeIn(tween(100)) togetherWith fadeOut(tween(100))
-                        },
-                        label = "switchThumbIcon",
-                    ) { isChecked ->
-                        Icon(
-                            painter =
-                                painterResource(
-                                    id = if (isChecked) R.drawable.check else R.drawable.close,
-                                ),
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
+            Box(
+                modifier =
+                    Modifier
+                        .size(width = 52.dp, height = 24.dp)
+                        .background(if (checked) WatchDogsTokens.DedSecMint else WatchDogsTokens.PanelElevatedFill)
+                        .border(
+                            width = WatchDogsTokens.PanelBorderWidth,
+                            color = if (checked) WatchDogsTokens.DedSecMint else WatchDogsTokens.BorderStroke,
+                            shape = RectangleShape,
+                        ).clickable(enabled = isEnabled) { onCheckedChange(!checked) }
+                        .padding(horizontal = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val switchLabel = formatWatchDogsSwitchLabel(checked)
+                    if (checked) {
+                        Text(
+                            text = switchLabel,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            color = WatchDogsTokens.DarkInk,
+                        )
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(width = 8.dp, height = 14.dp)
+                                    .background(WatchDogsTokens.DarkInk),
+                        )
+                    } else {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(width = 8.dp, height = 14.dp)
+                                    .background(WatchDogsTokens.BorderStroke),
+                        )
+                        Text(
+                            text = switchLabel,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = WatchDogsTokens.OnSurfaceMuted,
                         )
                     }
-                },
-                colors =
-                    SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                        checkedIconColor = MaterialTheme.colorScheme.primary,
-                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurface,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        uncheckedIconColor = MaterialTheme.colorScheme.surfaceVariant,
-                    ),
-            )
+                }
+            }
         },
         onClick = { onCheckedChange(!checked) },
         isEnabled = isEnabled,
@@ -1037,11 +1092,23 @@ fun SliderPreference(
                             sliderState.value = value
                             sliderValue = value
                         },
+                        colors =
+                            SliderDefaults.colors(
+                                thumbColor = WatchDogsTokens.CtOsCyan,
+                                activeTrackColor = WatchDogsTokens.CtOsCyan,
+                                inactiveTrackColor = WatchDogsTokens.GridLine,
+                            ),
                         modifier = Modifier.fillMaxWidth(),
                         track = {
                             SliderDefaults.Track(
                                 sliderState = sliderState,
-                                trackCornerSize = 12.dp,
+                                trackCornerSize = 0.dp,
+                                colors =
+                                    SliderDefaults.colors(
+                                        thumbColor = WatchDogsTokens.CtOsCyan,
+                                        activeTrackColor = WatchDogsTokens.CtOsCyan,
+                                        inactiveTrackColor = WatchDogsTokens.GridLine,
+                                    ),
                             )
                         },
                     )
@@ -1151,11 +1218,23 @@ fun CrossfadeSliderPreference(
                             crossfadeSliderState.value = value
                             sliderValue = value.coerceIn(0f, 10f)
                         },
+                        colors =
+                            SliderDefaults.colors(
+                                thumbColor = WatchDogsTokens.CtOsCyan,
+                                activeTrackColor = WatchDogsTokens.CtOsCyan,
+                                inactiveTrackColor = WatchDogsTokens.GridLine,
+                            ),
                         modifier = Modifier.fillMaxWidth(),
                         track = {
                             SliderDefaults.Track(
                                 sliderState = crossfadeSliderState,
-                                trackCornerSize = 12.dp,
+                                trackCornerSize = 0.dp,
+                                colors =
+                                    SliderDefaults.colors(
+                                        thumbColor = WatchDogsTokens.CtOsCyan,
+                                        activeTrackColor = WatchDogsTokens.CtOsCyan,
+                                        inactiveTrackColor = WatchDogsTokens.GridLine,
+                                    ),
                             )
                         },
                     )
@@ -1257,11 +1336,23 @@ fun NumberPickerPreference(
                             pickerSliderState.value = value
                             sliderValue = value.coerceIn(minValue.toFloat(), maxValue.toFloat())
                         },
+                        colors =
+                            SliderDefaults.colors(
+                                thumbColor = WatchDogsTokens.CtOsCyan,
+                                activeTrackColor = WatchDogsTokens.CtOsCyan,
+                                inactiveTrackColor = WatchDogsTokens.GridLine,
+                            ),
                         modifier = Modifier.fillMaxWidth(),
                         track = {
                             SliderDefaults.Track(
                                 sliderState = pickerSliderState,
-                                trackCornerSize = 12.dp,
+                                trackCornerSize = 0.dp,
+                                colors =
+                                    SliderDefaults.colors(
+                                        thumbColor = WatchDogsTokens.CtOsCyan,
+                                        activeTrackColor = WatchDogsTokens.CtOsCyan,
+                                        inactiveTrackColor = WatchDogsTokens.GridLine,
+                                    ),
                             )
                         },
                     )
@@ -1317,7 +1408,7 @@ fun PreferenceGroup(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = PreferenceGroupHorizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             scope.items.forEachIndexed { index, itemContent ->
                 val position =
@@ -1341,9 +1432,9 @@ fun PreferenceGroup(
 @Composable
 fun PreferenceGroupDivider(modifier: Modifier = Modifier) {
     HorizontalDivider(
-        modifier = modifier.padding(start = 60.dp),
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+        modifier = modifier.padding(start = 48.dp),
+        thickness = 1.dp,
+        color = WatchDogsTokens.BorderStroke,
     )
 }
 
@@ -1352,11 +1443,33 @@ fun PreferenceGroupTitle(
     title: String,
     modifier: Modifier = Modifier,
 ) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-    )
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(width = 3.dp, height = 14.dp)
+                    .background(WatchDogsTokens.CtOsCyan),
+        )
+        Text(
+            text = title.uppercase(),
+            fontFamily = FontFamily.Monospace,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = WatchDogsTokens.CtOsCyan,
+        )
+        Box(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .height(1.dp)
+                    .background(WatchDogsTokens.BorderStroke),
+        )
+    }
 }

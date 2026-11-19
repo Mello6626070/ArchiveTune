@@ -15,29 +15,31 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 object WatchDogsTokens {
-    val SlateCanvas = Color(0xFF0A0D12)
-    val GridLine = Color(0xFF131924)
-    val PanelFill = Color(0xFF141923)
-    val PanelElevatedFill = Color(0xFF1A2130)
-    val NavStripFill = Color(0xFF121722)
-    val TelemetryFill = Color(0xFF05070A)
-    val BorderStroke = Color(0xFF263142)
-    val BorderSubtle = Color(0xFF1E293B)
+    val SlateCanvas = Color(0xFF1A1F2B)
+    val GridLine = Color(0xFF232A38)
+    val PanelFill = Color(0xFF121822)
+    val PanelElevatedFill = Color(0xFF1E2533)
+    val NavStripFill = Color(0xFF1B2230)
+    val TelemetryFill = Color(0xFF141923)
+    val BorderStroke = Color(0xFF2D3648)
+    val BorderSubtle = Color(0xFF3D4657)
 
-    val CtOsCyan = Color(0xFF1FB6F0)
-    val CtOsCyanDark = Color(0xFF159CD8)
-    val CtOsCyanInk = Color(0xFF041218)
+    val CtOsCyan = Color(0xFF25E2FF)
+    val CtOsCyanDark = Color(0xFF1AC8E5)
+    val CtOsCyanInk = Color(0xFF141923)
 
     val DedSecMint = Color(0xFF2CE5A7)
-    val DedSecMintDarkText = Color(0xFF052017)
+    val DedSecMintDarkText = Color(0xFF141923)
 
     val SignalOrange = Color(0xFFE8441A)
 
     val HudWhite = Color(0xFFFFFFFF)
     val HudLightGrey = Color(0xFFF4F6F9)
-    val MutedSlateText = Color(0xFF4A5568)
-    val OnSurfaceMuted = Color(0xFF94A3B8)
-    val DarkInk = Color(0xFF0A0D12)
+    val MutedSlateText = Color(0xFF475569)
+    val MutedLightText = Color(0xFF475569)
+    val OnSurfaceMuted = Color(0xFF9AB0C8)
+    val MutedInactiveTab = Color(0xFFB8C4D8)
+    val DarkInk = Color(0xFF141923)
 
     val PanelBorderWidth = 1.dp
     val ScoutXBorderWidth = 2.dp

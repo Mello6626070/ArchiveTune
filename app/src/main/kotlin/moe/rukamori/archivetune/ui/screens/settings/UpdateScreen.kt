@@ -125,6 +125,8 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.roundToInt
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -407,7 +409,7 @@ fun UpdateScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            MediumFlexibleTopAppBar(
+            WatchDogsTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.updates),
@@ -785,7 +787,7 @@ private fun UpdateStatusPanel(
         } else {
             MaterialTheme.colorScheme.onSecondaryContainer
         }
-    val statusShape = MaterialShapes.SoftBurst.toShape()
+    val statusShape = RoundedCornerShape(0.dp)
 
     Card(
         modifier = modifier.fillMaxWidth(),

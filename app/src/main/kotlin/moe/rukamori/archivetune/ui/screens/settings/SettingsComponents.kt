@@ -10,7 +10,9 @@
 package moe.rukamori.archivetune.ui.screens.settings
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -52,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
@@ -63,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 
 @Composable
 fun SettingsProfileHeader(
@@ -89,10 +93,11 @@ fun SettingsProfileHeader(
                 .fillMaxWidth()
                 .padding(horizontal = SettingsDimensions.ScreenHorizontalPadding)
                 .clickable(onClick = onClick),
-        shape = RoundedCornerShape(SettingsDimensions.BannerCardCornerRadius),
+        shape = RectangleShape,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         colors =
             CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                containerColor = WatchDogsTokens.PanelFill,
             ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -107,14 +112,15 @@ fun SettingsProfileHeader(
                 modifier =
                     Modifier
                         .size(SettingsDimensions.ProfileCardAvatarSize)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)),
+                        .clip(RectangleShape)
+                        .background(WatchDogsTokens.PanelElevatedFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan, RectangleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (state.isLoading) {
                     CircularWavyProgressIndicator(
                         modifier = Modifier.size(SettingsDimensions.BannerIconInnerSize),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = WatchDogsTokens.CtOsCyan,
                     )
                 } else if (state.isLoggedIn && !state.accountImageUrl.isNullOrBlank()) {
                     AsyncImage(
@@ -123,7 +129,7 @@ fun SettingsProfileHeader(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .clip(CircleShape),
+                                .clip(RectangleShape),
                     )
                 } else {
                     Icon(
@@ -132,7 +138,7 @@ fun SettingsProfileHeader(
                                 if (state.isLoggedIn) R.drawable.account else R.drawable.login,
                             ),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tint = WatchDogsTokens.CtOsCyan,
                         modifier = Modifier.size(SettingsDimensions.ProfileCardAvatarIconSize),
                     )
                 }
@@ -145,7 +151,7 @@ fun SettingsProfileHeader(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = WatchDogsTokens.HudWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -153,7 +159,7 @@ fun SettingsProfileHeader(
                     Text(
                         text = s,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                        color = WatchDogsTokens.OnSurfaceMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -163,7 +169,7 @@ fun SettingsProfileHeader(
             Icon(
                 painter = painterResource(R.drawable.navigate_next),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f),
+                tint = WatchDogsTokens.CtOsCyan,
                 modifier = Modifier.size(SettingsDimensions.ChevronSize),
             )
         }
@@ -177,10 +183,11 @@ fun SettingsPermissionBanner(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(SettingsDimensions.BannerCardCornerRadius),
+        shape = RectangleShape,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         colors =
             CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                containerColor = WatchDogsTokens.PanelFill,
             ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -195,14 +202,15 @@ fun SettingsPermissionBanner(
                 modifier =
                     Modifier
                         .size(SettingsDimensions.BannerIconSize)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.12f)),
+                        .clip(RectangleShape)
+                        .background(WatchDogsTokens.PanelElevatedFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, RectangleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.security),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    tint = WatchDogsTokens.CtOsCyan,
                     modifier = Modifier.size(SettingsDimensions.BannerIconInnerSize),
                 )
             }
@@ -217,14 +225,14 @@ fun SettingsPermissionBanner(
                     text = stringResource(R.string.permissions_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = WatchDogsTokens.HudWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(R.string.permissions_subtitle),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
+                    color = WatchDogsTokens.OnSurfaceMuted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -236,11 +244,11 @@ fun SettingsPermissionBanner(
                 onClick = onRequestPermission,
                 colors =
                     ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.secondaryContainer,
+                        containerColor = WatchDogsTokens.CtOsCyan,
+                        contentColor = WatchDogsTokens.DarkInk,
                     ),
+                shape = RectangleShape,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(
                     text = stringResource(R.string.allow),
@@ -278,10 +286,11 @@ fun SettingsUpdateBanner(
                     indication = null,
                     onClick = onClick,
                 ),
-        shape = RoundedCornerShape(SettingsDimensions.BannerCardCornerRadius),
+        shape = RectangleShape,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan),
         colors =
             CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                containerColor = WatchDogsTokens.PanelFill,
             ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -296,14 +305,15 @@ fun SettingsUpdateBanner(
                 modifier =
                     Modifier
                         .size(SettingsDimensions.BannerIconSize)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)),
+                        .clip(RectangleShape)
+                        .background(WatchDogsTokens.PanelElevatedFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, RectangleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.update),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = WatchDogsTokens.CtOsCyan,
                     modifier = Modifier.size(SettingsDimensions.BannerIconInnerSize),
                 )
             }
@@ -318,12 +328,12 @@ fun SettingsUpdateBanner(
                     text = stringResource(R.string.new_version_available),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = WatchDogsTokens.HudWhite,
                 )
                 Text(
                     text = "v$latestVersion",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                    color = WatchDogsTokens.DedSecMint,
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -332,7 +342,7 @@ fun SettingsUpdateBanner(
                 Icon(
                     painter = painterResource(R.drawable.close),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                    tint = WatchDogsTokens.OnSurfaceMuted,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -350,7 +360,7 @@ fun SettingsGroupCard(
             text = group.title.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = WatchDogsTokens.CtOsCyan,
             letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing * 1.2f,
             modifier =
                 Modifier.padding(
@@ -360,10 +370,11 @@ fun SettingsGroupCard(
         )
 
         Card(
-            shape = RoundedCornerShape(SettingsDimensions.GroupCardCornerRadius),
+            shape = RectangleShape,
+            border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
             colors =
                 CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    containerColor = WatchDogsTokens.PanelFill,
                 ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
@@ -429,8 +440,9 @@ fun SettingsRow(
                 modifier =
                     Modifier
                         .size(SettingsDimensions.RowIconSize)
-                        .clip(CircleShape)
-                        .background(effectiveAccent.copy(alpha = 0.12f)),
+                        .clip(RectangleShape)
+                        .background(WatchDogsTokens.PanelElevatedFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, RectangleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (item.showUpdateIndicator) {
@@ -445,7 +457,7 @@ fun SettingsRow(
                         Icon(
                             painter = item.icon,
                             contentDescription = null,
-                            tint = effectiveAccent,
+                            tint = WatchDogsTokens.CtOsCyan,
                             modifier = Modifier.size(SettingsDimensions.RowIconInnerSize),
                         )
                     }
@@ -453,7 +465,7 @@ fun SettingsRow(
                     Icon(
                         painter = item.icon,
                         contentDescription = null,
-                        tint = effectiveAccent,
+                        tint = WatchDogsTokens.CtOsCyan,
                         modifier = Modifier.size(SettingsDimensions.RowIconInnerSize),
                     )
                 }
@@ -488,13 +500,14 @@ fun SettingsRow(
             item.badge?.let { badge ->
                 Spacer(modifier = Modifier.width(6.dp))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    shape = RectangleShape,
+                    border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+                    color = WatchDogsTokens.PanelElevatedFill,
                 ) {
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = WatchDogsTokens.CtOsCyan,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
@@ -575,17 +588,18 @@ fun SettingsSegmentedItem(
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
-                }.clip(shape)
+                }.clip(RectangleShape)
                 .focusable()
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
                     onClick = item.onClick,
                 ),
-        shape = shape,
+        shape = RectangleShape,
+        border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
         colors =
             CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                containerColor = WatchDogsTokens.PanelFill,
             ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -593,16 +607,17 @@ fun SettingsSegmentedItem(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 88.dp)
-                    .padding(horizontal = 22.dp, vertical = 14.dp),
+                    .heightIn(min = 64.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier =
                     Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(effectiveAccent),
+                        .size(36.dp)
+                        .clip(RectangleShape)
+                        .background(WatchDogsTokens.PanelElevatedFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, RectangleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (item.showUpdateIndicator) {
@@ -617,21 +632,21 @@ fun SettingsSegmentedItem(
                         Icon(
                             painter = item.icon,
                             contentDescription = null,
-                            tint = iconContentColor,
-                            modifier = Modifier.size(26.dp),
+                            tint = WatchDogsTokens.CtOsCyan,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 } else {
                     Icon(
                         painter = item.icon,
                         contentDescription = null,
-                        tint = iconContentColor,
-                        modifier = Modifier.size(26.dp),
+                        tint = WatchDogsTokens.CtOsCyan,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(18.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -641,7 +656,7 @@ fun SettingsSegmentedItem(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = WatchDogsTokens.HudWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -649,8 +664,8 @@ fun SettingsSegmentedItem(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WatchDogsTokens.OnSurfaceMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -660,13 +675,14 @@ fun SettingsSegmentedItem(
             item.badge?.let { badge ->
                 Spacer(modifier = Modifier.width(12.dp))
                 Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    shape = RectangleShape,
+                    border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+                    color = WatchDogsTokens.PanelElevatedFill,
                 ) {
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = WatchDogsTokens.CtOsCyan,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     )
                 }
@@ -678,37 +694,7 @@ fun SettingsSegmentedItem(
 private fun segmentedSettingsItemShape(
     index: Int,
     count: Int,
-): Shape {
-    val large = 28.dp
-    val small = 6.dp
-    return when {
-        count <= 1 -> {
-            RoundedCornerShape(large)
-        }
-
-        index == 0 -> {
-            RoundedCornerShape(
-                topStart = large,
-                topEnd = large,
-                bottomEnd = small,
-                bottomStart = small,
-            )
-        }
-
-        index == count - 1 -> {
-            RoundedCornerShape(
-                topStart = small,
-                topEnd = small,
-                bottomEnd = large,
-                bottomStart = large,
-            )
-        }
-
-        else -> {
-            RoundedCornerShape(small)
-        }
-    }
-}
+): Shape = RectangleShape
 
 @Composable
 fun SettingsFlatItem(
@@ -787,13 +773,14 @@ fun SettingsFlatItem(
             item.badge?.let { badge ->
                 Spacer(modifier = Modifier.width(6.dp))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    shape = RectangleShape,
+                    border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+                    color = WatchDogsTokens.PanelElevatedFill,
                 ) {
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = WatchDogsTokens.CtOsCyan,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }

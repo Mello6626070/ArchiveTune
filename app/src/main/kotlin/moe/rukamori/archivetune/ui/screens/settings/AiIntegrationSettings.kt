@@ -103,6 +103,7 @@ import moe.rukamori.archivetune.viewmodels.AiIntegrationSettingsUiModel
 import moe.rukamori.archivetune.viewmodels.AiIntegrationSettingsViewModel
 import moe.rukamori.archivetune.viewmodels.AiSettingsEditorField
 import moe.rukamori.archivetune.viewmodels.AiSettingsEditorUiModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 private enum class TestApiVisualState { Idle, Testing, Success, Failed }
 
@@ -379,7 +380,7 @@ private fun AiIntegrationSettingsContent(
 
 @Composable
 private fun AiIntegrationTopAppBar(navController: NavController) {
-    TopAppBar(
+    WatchDogsTopAppBar(
         title = { Text(stringResource(R.string.ai_integration)) },
         navigationIcon = {
             IconButton(
@@ -644,7 +645,7 @@ private fun ModelPickerPreference(
         ModalBottomSheet(
             onDismissRequest = onDismissSheet,
             sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
+            shape = RoundedCornerShape(0.dp),
             containerColor = MaterialTheme.colorScheme.surface,
         ) {
             Text(

@@ -104,6 +104,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 private val CSV_MIME_TYPES =
     arrayOf(
@@ -228,7 +229,7 @@ fun BackupAndRestore(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.backup_restore)) },
                 navigationIcon = {
                     IconButton(

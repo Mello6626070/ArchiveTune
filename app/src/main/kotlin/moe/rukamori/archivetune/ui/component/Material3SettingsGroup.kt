@@ -8,19 +8,24 @@
 package moe.rukamori.archivetune.ui.component
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 
 /**
  * A Material 3 Expressive style settings group component
@@ -37,13 +42,32 @@ fun Material3SettingsGroup(
     ) {
         // Section title
         title?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp, top = 8.dp),
-            )
+            Row(
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(width = 3.dp, height = 14.dp)
+                            .background(WatchDogsTokens.CtOsCyan),
+                )
+                Text(
+                    text = it.uppercase(),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
+                    color = WatchDogsTokens.CtOsCyan,
+                    fontWeight = FontWeight.Bold,
+                )
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .height(1.dp)
+                            .background(WatchDogsTokens.BorderStroke),
+                )
+            }
         }
 
         // Settings card
@@ -52,10 +76,11 @@ fun Material3SettingsGroup(
                 Modifier
                     .fillMaxWidth()
                     .animateContentSize(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RectangleShape,
+            border = BorderStroke(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
             colors =
                 CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    containerColor = WatchDogsTokens.PanelFill,
                 ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
@@ -84,12 +109,12 @@ private fun Material3SettingsItemRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RectangleShape)
                     .then(if (item.onClick != null) Modifier.focusable() else Modifier)
                     .clickable(
                         enabled = item.onClick != null,
                         onClick = { item.onClick?.invoke() },
-                    ).padding(horizontal = 20.dp, vertical = 16.dp),
+                    ).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Icon with background
@@ -97,13 +122,10 @@ private fun Material3SettingsItemRow(
                 Box(
                     modifier =
                         Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                MaterialTheme.colorScheme.primary.copy(
-                                    alpha = if (item.isHighlighted) 0.15f else 0.1f,
-                                ),
-                            ),
+                            .size(36.dp)
+                            .clip(RectangleShape)
+                            .background(WatchDogsTokens.PanelElevatedFill)
+                            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, RectangleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (item.showBadge) {
@@ -117,31 +139,21 @@ private fun Material3SettingsItemRow(
                             Icon(
                                 painter = icon,
                                 contentDescription = null,
-                                tint =
-                                    if (item.isHighlighted) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
-                                    },
-                                modifier = Modifier.size(24.dp),
+                                tint = WatchDogsTokens.CtOsCyan,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     } else {
                         Icon(
                             painter = icon,
                             contentDescription = null,
-                            tint =
-                                if (item.isHighlighted) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
-                                },
-                            modifier = Modifier.size(24.dp),
+                            tint = WatchDogsTokens.CtOsCyan,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(12.dp))
             }
 
             // Title and description

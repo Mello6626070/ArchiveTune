@@ -86,6 +86,7 @@ import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberPreference
 import kotlin.math.roundToInt
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,7 +124,7 @@ fun DebugSettings(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = {
                     Column {
                         Text(
@@ -265,7 +266,7 @@ private fun DiscordDebugSection() {
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(0.dp),
         colors =
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -337,7 +338,7 @@ private fun DiscordDebugSection() {
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(0.dp),
                     color =
                         if (isRunning) {
                             Color(0xFF43B581).copy(alpha = 0.2f)
@@ -453,7 +454,7 @@ private fun NerdStatsSection(playerConnection: moe.rukamori.archivetune.playback
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(0.dp),
         colors =
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -560,7 +561,7 @@ private fun NerdStatsSection(playerConnection: moe.rukamori.archivetune.playback
                     }
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(0.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -615,7 +616,7 @@ private fun NerdStatsSection(playerConnection: moe.rukamori.archivetune.playback
                             Modifier
                                 .fillMaxWidth()
                                 .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp)),
+                                .clip(RoundedCornerShape(0.dp)),
                         color =
                             when {
                                 bufferPercentage > 70 -> Color(0xFF43B581)
@@ -665,7 +666,7 @@ private fun NerdStatsSection(playerConnection: moe.rukamori.archivetune.playback
 
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(0.dp),
                 ) {
                     Row(
                         modifier =
@@ -701,7 +702,7 @@ private fun NerdStatsSection(playerConnection: moe.rukamori.archivetune.playback
                 }
             } else {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(0.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -742,7 +743,7 @@ private fun NerdStatCard(
     accentColor: Color,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(0.dp),
         color = accentColor.copy(alpha = 0.1f),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -792,7 +793,7 @@ private fun NerdStatChip(
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(0.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier,
     ) {

@@ -73,6 +73,7 @@ import moe.rukamori.archivetune.viewmodels.ChangelogReleaseCollection
 import moe.rukamori.archivetune.viewmodels.ChangelogReleaseUiModel
 import moe.rukamori.archivetune.viewmodels.ChangelogScreenState
 import moe.rukamori.archivetune.viewmodels.ChangelogViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun ChangelogScreen(
@@ -117,7 +118,7 @@ private fun ChangelogScreenContent(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column {
-                TopAppBar(
+                WatchDogsTopAppBar(
                     title = { Text(stringResource(R.string.changelog)) },
                     navigationIcon = {
                         IconButton(onClick = onNavigateUp, onLongClick = onNavigateHome) {

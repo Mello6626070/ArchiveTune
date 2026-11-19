@@ -29,7 +29,7 @@ val FloatingBarStandaloneCornerRadius = 0.dp
 val FloatingBarOuterCornerRadius = 0.dp
 val FloatingBarJunctionCornerRadius = 0.dp
 val QueuePeekHeight = 64.dp
-val AppBarHeight = 56.dp
+val AppBarHeight = 44.dp
 
 val ListItemHeight = 72.dp
 val SuggestionItemHeight = 56.dp

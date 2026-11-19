@@ -81,6 +81,7 @@ import moe.rukamori.archivetune.viewmodels.PlaybackPerformanceSettingsViewModel
 import moe.rukamori.archivetune.viewmodels.SponsorBlockCategoryUiModel
 import moe.rukamori.archivetune.viewmodels.SponsorBlockSettingsScreenState
 import moe.rukamori.archivetune.viewmodels.SponsorBlockSettingsViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -295,7 +296,7 @@ fun PlayerSettings(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.player_and_audio)) },
                 navigationIcon = {
                     IconButton(

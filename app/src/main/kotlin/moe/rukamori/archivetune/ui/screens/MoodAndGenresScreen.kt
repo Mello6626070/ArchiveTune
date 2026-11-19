@@ -10,22 +10,25 @@ package moe.rukamori.archivetune.ui.screens
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,17 +39,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -59,10 +60,13 @@ import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.BrowseEndpoint
-import moe.rukamori.archivetune.ui.component.NavigationTitle
 import moe.rukamori.archivetune.ui.component.shimmer.ShimmerHost
 import moe.rukamori.archivetune.ui.component.shimmer.TextPlaceholder
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
 import moe.rukamori.archivetune.viewmodels.MoodAndGenresViewModel
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsSubScreenHeader
+import moe.rukamori.archivetune.watchdogs.ui.components.selectWatchDogsMoodAccent
 import java.util.concurrent.ConcurrentHashMap
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -75,7 +79,6 @@ fun MoodAndGenresScreen(
     val gridState = rememberLazyGridState()
     val density = LocalDensity.current
     val windowInsets = LocalPlayerAwareWindowInsets.current
-    val topPadding = with(density) { windowInsets.getTop(this).toDp() }
     val bottomPadding = with(density) { windowInsets.getBottom(this).toDp() }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val scrollToTop =
@@ -88,57 +91,67 @@ fun MoodAndGenresScreen(
         }
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 180.dp),
-        state = gridState,
-        contentPadding =
-            PaddingValues(
-                start = 6.dp,
-                top = topPadding,
-                end = 6.dp,
-                bottom = bottomPadding,
-            ),
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(WatchDogsTokens.SlateCanvas),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            NavigationTitle(
-                title = stringResource(R.string.mood_and_genres),
-                modifier = Modifier.animateItem(),
-            )
-        }
+        WatchDogsSubScreenHeader(
+            title = stringResource(R.string.mood_and_genres),
+            tag = "CATEGORIES",
+            onBack = navController::navigateUp,
+        )
 
-        if (moodAndGenres == null) {
-            items(
-                count = 12,
-                key = { index -> "mood_genres_shimmer_$index" },
-                contentType = { "mood_genres_shimmer" },
-            ) {
-                ShimmerHost {
-                    TextPlaceholder(
-                        height = MoodAndGenresButtonHeight,
-                        shape = MoodAndGenresButtonShape,
-                        modifier = Modifier.padding(6.dp),
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            state = gridState,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding =
+                PaddingValues(
+                    start = 10.dp,
+                    top = 10.dp,
+                    end = 10.dp,
+                    bottom = bottomPadding + 10.dp,
+                ),
+        ) {
+            if (moodAndGenres == null) {
+                items(
+                    count = 12,
+                    key = { index -> "mood_genres_shimmer_$index" },
+                    contentType = { "mood_genres_shimmer" },
+                ) {
+                    ShimmerHost {
+                        TextPlaceholder(
+                            height = MoodAndGenresButtonHeight,
+                            shape = MoodAndGenresButtonShape,
+                        )
+                    }
+                }
+            } else {
+                items(
+                    items = moodAndGenres.orEmpty(),
+                    key = { item -> "${item.title}:${item.endpoint.browseId}:${item.endpoint.params}" },
+                    contentType = { "mood_genres_item" },
+                ) { item ->
+                    MoodAndGenresButton(
+                        title = item.title,
+                        stripeColor = item.stripeColor,
+                        endpoint = item.endpoint,
+                        onClick = {
+                            navController.navigate("youtube_browse/${item.endpoint.browseId}?params=${item.endpoint.params}")
+                        },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .animateItem(),
                     )
                 }
-            }
-        } else {
-            items(
-                items = moodAndGenres.orEmpty(),
-                key = { item -> "${item.title}:${item.endpoint.browseId}:${item.endpoint.params}" },
-                contentType = { "mood_genres_item" },
-            ) { item ->
-                MoodAndGenresButton(
-                    title = item.title,
-                    stripeColor = item.stripeColor,
-                    endpoint = item.endpoint,
-                    onClick = {
-                        navController.navigate("youtube_browse/${item.endpoint.browseId}?params=${item.endpoint.params}")
-                    },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(6.dp)
-                            .animateItem(),
-                )
             }
         }
     }
@@ -152,77 +165,65 @@ fun MoodAndGenresButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val base = remember(stripeColor) { Color(stripeColor) }
+    val accentColor = selectWatchDogsMoodAccent(stripeColor)
     val artworkUrl = rememberMoodAndGenresArtworkUrl(endpoint)
     val artworkModel = rememberMoodAndGenresArtworkModel(endpoint = endpoint, artworkUrl = artworkUrl)
-    val cardStart =
-        remember(base, colorScheme.primaryContainer) {
-            lerp(base, colorScheme.primaryContainer, 0.18f)
-        }
-    val cardEnd =
-        remember(base, colorScheme.surfaceContainerHighest) {
-            lerp(base, colorScheme.surfaceContainerHighest, 0.34f)
-        }
-    val coverStart =
-        remember(base, colorScheme.surface) {
-            lerp(base, colorScheme.surface, 0.28f)
-        }
-    val coverEnd =
-        remember(base, colorScheme.scrim) {
-            lerp(base, colorScheme.scrim, 0.2f)
-        }
-    val cardBrush =
-        remember(cardStart, cardEnd) {
-            Brush.linearGradient(
-                colors = listOf(cardStart, cardEnd),
-                start = Offset.Zero,
-                end = Offset(900f, 650f),
-            )
-        }
-    val coverBrush =
-        remember(coverStart, coverEnd) {
-            Brush.linearGradient(
-                colors = listOf(coverStart, coverEnd),
-                start = Offset.Zero,
-                end = Offset(360f, 360f),
-            )
-        }
-    val textScrimBrush =
-        remember(colorScheme.scrim) {
-            Brush.horizontalGradient(
-                colors =
-                    listOf(
-                        colorScheme.scrim.copy(alpha = 0.38f),
-                        colorScheme.scrim.copy(alpha = 0.18f),
-                        Color.Transparent,
-                    ),
-            )
-        }
 
-    Card(
-        onClick = onClick,
-        shape = MoodAndGenresButtonShape,
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    Row(
         modifier =
             modifier
-                .height(MoodAndGenresButtonHeight),
+                .height(MoodAndGenresButtonHeight)
+                .clip(MoodAndGenresButtonShape)
+                .background(WatchDogsTokens.PanelFill)
+                .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, MoodAndGenresButtonShape)
+                .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .background(cardBrush),
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(accentColor),
+        )
+        Row(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = "CATEGORY",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 8.sp,
+                    color = WatchDogsTokens.OnSurfaceMuted,
+                    maxLines = 1,
+                )
+                Text(
+                    text = title.uppercase(),
+                    fontFamily = BarlowCondensedFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    color = WatchDogsTokens.HudWhite,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Box(
                 modifier =
                     Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 10.dp, end = 12.dp)
                         .size(MoodAndGenresCoverSize)
                         .clip(MoodAndGenresCoverShape)
-                        .background(coverBrush),
+                        .background(WatchDogsTokens.PanelElevatedFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke, MoodAndGenresCoverShape),
+                contentAlignment = Alignment.Center,
             ) {
                 if (artworkModel != null) {
                     AsyncImage(
@@ -231,25 +232,16 @@ fun MoodAndGenresButton(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
+                } else {
+                    Text(
+                        text = "//",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = WatchDogsTokens.CtOsCyan,
+                    )
                 }
             }
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(textScrimBrush),
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(start = 16.dp, end = 92.dp, bottom = 16.dp),
-            )
         }
     }
 }
@@ -398,9 +390,9 @@ private const val MoodAndGenresArtworkTtlMs = 7L * 24 * 60 * 60 * 1000
 
 private val moodAndGenresArtworkCache = ConcurrentHashMap<String, MoodAndGenresArtworkCacheEntry>()
 
-private val MoodAndGenresButtonShape = RoundedCornerShape(24.dp)
-private val MoodAndGenresCoverShape = RoundedCornerShape(16.dp)
-private val MoodAndGenresCoverSize = 80.dp
+private val MoodAndGenresButtonShape = RoundedCornerShape(0.dp)
+private val MoodAndGenresCoverShape = RoundedCornerShape(0.dp)
+private val MoodAndGenresCoverSize = 48.dp
 private val MoodAndGenresArtworkRequestSize = 80.dp
 
-val MoodAndGenresButtonHeight = 100.dp
+val MoodAndGenresButtonHeight = 72.dp

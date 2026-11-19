@@ -15,16 +15,16 @@ import kotlinx.coroutines.launch
 enum class SpectrumDisplayMode(
     val label: String,
 ) {
-    BARS("FFT"),
     WAVE("WAVE"),
+    BARS("FFT"),
     OFF("OFF"),
     ;
 
     fun next(): SpectrumDisplayMode =
         when (this) {
-            BARS -> WAVE
-            WAVE -> OFF
-            OFF -> BARS
+            WAVE -> BARS
+            BARS -> OFF
+            OFF -> WAVE
         }
 }
 
@@ -54,12 +54,13 @@ class VisualizerEngine(
 
     private var loopJob: Job? = null
 
-    private val pcmScratch = FloatArray(FftMath.FFT_SIZE)
+    private val pcmScratch = FloatArray(WAVE_WINDOW_SAMPLES)
     private val realScratch = FloatArray(FftMath.FFT_SIZE)
     private val imagScratch = FloatArray(FftMath.FFT_SIZE)
     private val rawBands = FloatArray(FftMath.BAND_COUNT)
     private val smoothedBands = FloatArray(FftMath.BAND_COUNT)
     private val peakHold = FloatArray(FftMath.BAND_COUNT)
+    private val smoothedWaveform = FloatArray(VisualizerFrame.WAVEFORM_POINTS)
 
     fun setPlaying(playing: Boolean) {
         if (isPlaying == playing) return
@@ -90,6 +91,7 @@ class VisualizerEngine(
             loopJob = null
             smoothedBands.fill(0f)
             peakHold.fill(0f)
+            smoothedWaveform.fill(0f)
             _frame.value = VisualizerFrame.Empty
         }
     }
@@ -106,7 +108,6 @@ class VisualizerEngine(
     }
 
     private fun stepFrame(): Boolean {
-        val waveOut = FloatArray(VisualizerFrame.WAVEFORM_POINTS)
         if (isPlaying) {
             audioProcessor.readLatestSamples(pcmScratch)
             FftMath.computeLogBandsInto(
@@ -116,13 +117,18 @@ class VisualizerEngine(
                 imagScratch = imagScratch,
                 outBands = rawBands,
             )
-
-            val stride = (pcmScratch.size / VisualizerFrame.WAVEFORM_POINTS).coerceAtLeast(1)
-            for (i in waveOut.indices) {
-                waveOut[i] = pcmScratch[(i * stride).coerceAtMost(pcmScratch.lastIndex)]
-            }
+            FftMath.extractSmoothWaveform(
+                pcmSamples = pcmScratch,
+                prevWaveform = smoothedWaveform,
+                outWaveform = smoothedWaveform,
+                smoothing = WAVE_SMOOTHING,
+            )
         } else {
             rawBands.fill(0f)
+            for (i in smoothedWaveform.indices) {
+                val decayed = smoothedWaveform[i] * RELEASE_DECAY
+                smoothedWaveform[i] = if (kotlin.math.abs(decayed) < 0.005f) 0f else decayed
+            }
         }
 
         var hasEnergy = false
@@ -147,20 +153,30 @@ class VisualizerEngine(
                 hasEnergy = true
             }
         }
+        if (!hasEnergy) {
+            for (i in smoothedWaveform.indices) {
+                if (kotlin.math.abs(smoothedWaveform[i]) > 0.005f) {
+                    hasEnergy = true
+                    break
+                }
+            }
+        }
 
         _frame.value =
             VisualizerFrame(
                 bands = smoothedBands.copyOf(),
                 peaks = peakHold.copyOf(),
-                waveform = waveOut,
+                waveform = smoothedWaveform.copyOf(),
             )
         return hasEnergy
     }
 
     companion object {
+        private const val WAVE_WINDOW_SAMPLES = 2048
         private const val FRAME_INTERVAL_MS = 16L
-        private const val ATTACK_SMOOTHING = 0.65f
-        private const val RELEASE_DECAY = 0.80f
-        private const val PEAK_DROP_STEP = 0.018f
+        private const val ATTACK_SMOOTHING = 0.28f
+        private const val RELEASE_DECAY = 0.91f
+        private const val PEAK_DROP_STEP = 0.008f
+        private const val WAVE_SMOOTHING = 0.26f
     }
 }

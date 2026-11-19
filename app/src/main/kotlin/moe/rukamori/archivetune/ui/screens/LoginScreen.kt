@@ -42,6 +42,7 @@ import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.resetAuthWebViewSession
 import moe.rukamori.archivetune.viewmodels.LoginScreenState
 import moe.rukamori.archivetune.viewmodels.LoginViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 const val LOGIN_ROUTE = "login"
 const val LOGIN_URL_ARGUMENT = "url"
@@ -149,7 +150,7 @@ fun LoginScreen(
         },
     )
 
-    TopAppBar(
+    WatchDogsTopAppBar(
         title = { Text(stringResource(R.string.login)) },
         navigationIcon = {
             IconButton(

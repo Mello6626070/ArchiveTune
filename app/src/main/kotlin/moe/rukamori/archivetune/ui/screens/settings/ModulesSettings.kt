@@ -63,6 +63,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import okio.ByteString
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun ModulesSettings(navController: NavController, viewModel: ModuleSettingsViewModel = hiltViewModel()) {
@@ -106,7 +107,7 @@ private fun ModuleSettingsContent(state: ModuleSettingsState, onAction: (ModuleS
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            MediumFlexibleTopAppBar(title = { Text(model?.module?.row?.name?.takeIf { model.page == ModuleSettingsPage.MODULE }
+            WatchDogsTopAppBar(title = { Text(model?.module?.row?.name?.takeIf { model.page == ModuleSettingsPage.MODULE }
                 ?: model?.catalog?.row?.name?.takeIf { model.page == ModuleSettingsPage.CATALOG && it.isNotBlank() }
                 ?: stringResource(R.string.modules_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 subtitle = {
@@ -489,7 +490,7 @@ private fun ModuleDialogs(model: ModuleSettingsUiModel, onAction: (ModuleSetting
         ModuleSettingsDialog.EDIT_METADATA -> model.metadataEditor?.let { editor ->
             Dialog(onDismissRequest = dismiss, properties = remember { DialogProperties(usePlatformDefaultWidth = false) }) {
                 Scaffold(topBar = {
-                    TopAppBar(title = { Text(stringResource(R.string.modules_edit_metadata)) },
+                    WatchDogsTopAppBar(title = { Text(stringResource(R.string.modules_edit_metadata)) },
                         navigationIcon = {
                             IconButton(onClick = dismiss, enabled = model.busy == null) {
                                 Icon(painterResource(R.drawable.close), stringResource(android.R.string.cancel))
@@ -550,7 +551,7 @@ private fun ModuleDialogs(model: ModuleSettingsUiModel, onAction: (ModuleSetting
         }
         ModuleSettingsDialog.MODULE_URL, ModuleSettingsDialog.CATALOG_URL -> Dialog(onDismissRequest = dismiss, properties = remember { DialogProperties(usePlatformDefaultWidth = false) }) {
             Scaffold(topBar = {
-                TopAppBar(title = { Text(stringResource(if (model.dialog == ModuleSettingsDialog.CATALOG_URL) R.string.modules_add_catalog else R.string.modules_add_url)) },
+                WatchDogsTopAppBar(title = { Text(stringResource(if (model.dialog == ModuleSettingsDialog.CATALOG_URL) R.string.modules_add_catalog else R.string.modules_add_url)) },
                     navigationIcon = { IconButton(onClick = dismiss, enabled = model.busy == null) { Icon(painterResource(R.drawable.close), stringResource(android.R.string.cancel)) } })
             }) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {

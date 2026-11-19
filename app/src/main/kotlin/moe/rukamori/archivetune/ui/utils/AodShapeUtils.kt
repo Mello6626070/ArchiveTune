@@ -105,7 +105,7 @@ fun AodThumbnailShape.toComposeShape(
         }
 
         AodThumbnailShape.GHOSTISH -> {
-            MaterialShapes.Ghostish.toShape(startAngle)
+            RoundedCornerShape(0.dp)
         }
 
         AodThumbnailShape.PIXEL_CIRCLE -> {

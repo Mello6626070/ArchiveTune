@@ -109,6 +109,7 @@ import moe.rukamori.archivetune.viewmodels.PaxsenixStatsState
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.roundToInt
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun LyricsSettings(
@@ -534,7 +535,7 @@ fun LyricsSettings(
         }
     }
 
-    TopAppBar(
+    WatchDogsTopAppBar(
         title = { Text(stringResource(R.string.lyrics)) },
         navigationIcon = {
             IconButton(
@@ -699,7 +700,7 @@ private fun LyricsProviderOrderDialog(
                                 Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = if (index < providers.size - 1) 4.dp else 0.dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(0.dp))
                                     .background(containerColor)
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,

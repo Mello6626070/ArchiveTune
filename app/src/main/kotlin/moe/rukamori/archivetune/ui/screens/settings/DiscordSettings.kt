@@ -69,6 +69,7 @@ import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 import timber.log.Timber
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 enum class ActivitySource { ARTIST, ALBUM, SONG, APP }
 
@@ -377,7 +378,7 @@ fun DiscordSettings(navController: NavController) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            LargeFlexibleTopAppBar(
+            WatchDogsTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.discord_integration),
@@ -1322,14 +1323,14 @@ fun RichPresence(
                                 modifier =
                                     Modifier
                                         .size(96.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(0.dp))
                                         .align(Alignment.TopStart)
                                         .run {
                                             if (song == null) {
                                                 border(
                                                     2.dp,
                                                     MaterialTheme.colorScheme.onSurface,
-                                                    RoundedCornerShape(12.dp),
+                                                    RoundedCornerShape(0.dp),
                                                 )
                                             } else {
                                                 this
@@ -1489,7 +1490,7 @@ fun SongProgressBar(
                 Modifier
                     .fillMaxWidth()
                     .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
+                    .clip(RoundedCornerShape(0.dp)),
         )
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(

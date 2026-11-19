@@ -105,6 +105,7 @@ import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.AutoPlaylistViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -571,7 +572,7 @@ fun AutoPlaylistScreen(
             headerItems = headerItems,
         )
 
-        TopAppBar(
+        WatchDogsTopAppBar(
             scrollBehavior = scrollBehavior,
             colors =
                 if (transparentAppBar) {

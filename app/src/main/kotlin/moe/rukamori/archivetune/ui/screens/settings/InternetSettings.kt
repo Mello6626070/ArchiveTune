@@ -65,6 +65,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.Proxy
 import java.util.concurrent.TimeUnit
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun InternetWarningBox(modifier: Modifier = Modifier) {
@@ -73,7 +74,7 @@ fun InternetWarningBox(modifier: Modifier = Modifier) {
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(SettingsDimensions.BannerCardCornerRadius),
+        shape = RoundedCornerShape(0.dp),
         colors =
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
@@ -153,7 +154,7 @@ fun InternetSettings(navController: NavController) {
     val proxyTypes = remember { listOf(Proxy.Type.HTTP, Proxy.Type.SOCKS) }
     Scaffold(
         topBar = {
-            TopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.internet)) },
                 navigationIcon = {
                     IconButton(

@@ -73,6 +73,7 @@ import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.ui.utils.navigateToAlbum
 import moe.rukamori.archivetune.ui.utils.navigateToArtist
 import moe.rukamori.archivetune.viewmodels.ArtistItemsViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -343,7 +344,7 @@ fun ArtistItemsScreen(
         }
     }
 
-    TopAppBar(
+    WatchDogsTopAppBar(
         title = { Text(title) },
         navigationIcon = {
             IconButton(

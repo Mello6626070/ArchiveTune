@@ -113,6 +113,7 @@ import moe.rukamori.archivetune.viewmodels.DownloadLibrarySortField
 import moe.rukamori.archivetune.viewmodels.DownloadLibrarySortOrder
 import moe.rukamori.archivetune.viewmodels.DownloadLibraryTab
 import moe.rukamori.archivetune.viewmodels.DownloadLibraryViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun DownloadLibraryScreen(
@@ -276,7 +277,7 @@ private fun DownloadLibraryScreenContent(
                     ) {}
                 } else {
                     Column {
-                        MediumFlexibleTopAppBar(
+                        WatchDogsTopAppBar(
                             title = {
                                 Text(
                                     text = stringResource(R.string.downloads),

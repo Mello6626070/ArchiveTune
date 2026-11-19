@@ -144,6 +144,88 @@ object FftMath {
         }
     }
 
+    fun extractSmoothWaveform(
+        pcmSamples: FloatArray,
+        prevWaveform: FloatArray,
+        outWaveform: FloatArray,
+        smoothing: Float = 0.28f,
+    ) {
+        val count = outWaveform.size
+        if (count == 0) return
+        if (pcmSamples.size < 4) {
+            for (i in 0 until count) {
+                val prev = if (i < prevWaveform.size) prevWaveform[i] else 0f
+                val next = prev * (1f - smoothing)
+                outWaveform[i] = if (kotlin.math.abs(next) < 0.002f) 0f else next
+            }
+            return
+        }
+
+        val windowLen = (pcmSamples.size / 2).coerceAtLeast(count)
+        val searchLimit = (pcmSamples.size - windowLen).coerceAtLeast(1)
+        val hasPrevEnergy = prevWaveform.any { kotlin.math.abs(it) > 0.015f }
+
+        var trigger = 0
+        if (!hasPrevEnergy) {
+            for (i in 0 until searchLimit) {
+                if (pcmSamples[i] <= 0f && pcmSamples[i + 1] > 0f) {
+                    trigger = i
+                    break
+                }
+            }
+        } else {
+            var bestScore = Float.NEGATIVE_INFINITY
+            var candidatesChecked = 0
+            val coarseStep = (windowLen.toFloat() / 16f).coerceAtLeast(1f)
+            for (i in 0 until searchLimit) {
+                if (pcmSamples[i] <= 0f && pcmSamples[i + 1] > 0f) {
+                    var score = 0f
+                    for (k in 0 until 16) {
+                        val pcmIdx = (i + (k * coarseStep).toInt()).coerceIn(0, pcmSamples.lastIndex)
+                        val prevIdx = ((k * count) / 16).coerceIn(0, prevWaveform.lastIndex)
+                        score += pcmSamples[pcmIdx] * prevWaveform[prevIdx]
+                    }
+                    if (score > bestScore) {
+                        bestScore = score
+                        trigger = i
+                    }
+                    candidatesChecked++
+                    if (candidatesChecked >= 16) break
+                }
+            }
+        }
+
+        val step = windowLen.toFloat() / count
+        val raw = FloatArray(count)
+        for (i in 0 until count) {
+            val start = (trigger + (i * step).toInt()).coerceIn(0, pcmSamples.lastIndex)
+            val end = (trigger + ((i + 1) * step).toInt()).coerceIn(start + 1, pcmSamples.size)
+            var sum = 0f
+            for (s in start until end) {
+                sum += pcmSamples[s]
+            }
+            raw[i] = (sum / (end - start)).coerceIn(-1f, 1f)
+        }
+
+        // 3-pass binomial low-pass removes high-frequency fuzz while preserving wave shape.
+        val filtered = FloatArray(count)
+        repeat(3) {
+            for (i in 0 until count) {
+                val left = raw[(i - 1).coerceAtLeast(0)]
+                val center = raw[i]
+                val right = raw[(i + 1).coerceAtMost(count - 1)]
+                filtered[i] = left * 0.25f + center * 0.50f + right * 0.25f
+            }
+            filtered.copyInto(raw)
+        }
+
+        val alpha = smoothing.coerceIn(0f, 1f)
+        for (i in 0 until count) {
+            val prev = if (i < prevWaveform.size) prevWaveform[i] else 0f
+            outWaveform[i] = (prev + (raw[i] - prev) * alpha).coerceIn(-1f, 1f)
+        }
+    }
+
     private fun fftInPlace(
         real: FloatArray,
         imag: FloatArray,

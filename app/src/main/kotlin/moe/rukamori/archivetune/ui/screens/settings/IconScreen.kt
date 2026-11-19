@@ -100,6 +100,7 @@ import moe.rukamori.archivetune.viewmodels.IconScreenState
 import moe.rukamori.archivetune.viewmodels.IconScreenUiModel
 import moe.rukamori.archivetune.viewmodels.IconViewModel
 import androidx.compose.material3.IconButton as MaterialIconButton
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun IconScreen(
@@ -198,7 +199,7 @@ private fun IconScreenContent(
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            MediumFlexibleTopAppBar(
+            WatchDogsTopAppBar(
                 title = {
                     Text(text = stringResource(R.string.app_icon))
                 },

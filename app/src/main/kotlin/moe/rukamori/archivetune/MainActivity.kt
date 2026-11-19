@@ -185,6 +185,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -321,11 +322,8 @@ import moe.rukamori.archivetune.ui.theme.ArchiveTuneTheme
 import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
 import moe.rukamori.archivetune.ui.theme.ColorSaver
 import moe.rukamori.archivetune.ui.theme.DefaultThemeColor
-import moe.rukamori.archivetune.watchdogs.BottomOsFooterBar
-import moe.rukamori.archivetune.watchdogs.CtOsTopStatusStrip
-import moe.rukamori.archivetune.watchdogs.TelemetryProgressStrip
 import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
-import moe.rukamori.archivetune.watchdogs.formatTelemetryLabel
+import moe.rukamori.archivetune.watchdogs.ui.WatchDogsAppRoot
 import moe.rukamori.archivetune.watchdogs.watchDogsGridBackground
 import moe.rukamori.archivetune.ui.theme.extractThemeColor
 import moe.rukamori.archivetune.ui.theme.extractWallpaperThemeColor
@@ -985,27 +983,11 @@ class MainActivity : ComponentActivity() {
 
                 val outerNavBackStackEntry by navController.currentBackStackEntryAsState()
                 val outerCurrentRoute = outerNavBackStackEntry?.destination?.route
-                val outerIsYearInMusic = outerCurrentRoute?.startsWith("year_in_music") == true
-                val outerIsPlaying by remember(playerConnection) {
-                    playerConnection?.isPlaying ?: MutableStateFlow(false)
-                }.collectAsStateWithLifecycle()
-                val outerMediaMetadata by remember(playerConnection) {
-                    playerConnection?.mediaMetadata ?: MutableStateFlow(null)
-                }.collectAsStateWithLifecycle()
-                val outerFormat by remember(playerConnection) {
-                    playerConnection?.currentFormat ?: MutableStateFlow(null)
-                }.collectAsStateWithLifecycle(initialValue = null)
                 val outerAodEnabled by remember(playerConnection) {
                     playerConnection?.aodModeEnabled ?: MutableStateFlow(false)
                 }.collectAsStateWithLifecycle()
-                val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-                val outerIsTvDevice = remember { applicationContext.isTvDevice() }
-                val showWatchDogsTopChrome = !outerAodEnabled && !outerIsYearInMusic
-                val showWatchDogsFooter =
-                    !outerAodEnabled && !outerIsYearInMusic && !isImeVisible && !outerIsTvDevice
-                val onFooterSelectState = remember { mutableStateOf<() -> Unit>({}) }
-                val onFooterHomeState = remember { mutableStateOf<() -> Unit>({}) }
-                val onFooterReturnState = remember { mutableStateOf<() -> Unit>({}) }
+                val showWatchDogsTopChrome = false
+                val showWatchDogsFooter = false
 
                 Column(
                     modifier =
@@ -1015,42 +997,11 @@ class MainActivity : ComponentActivity() {
                                 canvasColor = if (pureBlack) Color.Black else WatchDogsTokens.SlateCanvas,
                             ),
                 ) {
-                    if (showWatchDogsTopChrome) {
-                        CtOsTopStatusStrip(
-                            isPlaying = outerIsPlaying,
-                            hasActiveTrack = outerMediaMetadata != null,
-                            trackTitle = outerMediaMetadata?.title,
-                        )
-                        TelemetryProgressStrip(
-                            telemetryLabel =
-                                formatTelemetryLabel(
-                                    mimeType = outerFormat?.mimeType,
-                                    bitrate = outerFormat?.bitrate,
-                                    sampleRate = outerFormat?.sampleRate,
-                                    hasActiveTrack = outerMediaMetadata != null,
-                                ),
-                            isPlaying = outerIsPlaying,
-                        )
-                    }
-
                 BoxWithConstraints(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxWidth()
-                            .then(
-                                if (showWatchDogsTopChrome) {
-                                    Modifier.consumeWindowInsets(WindowInsets.statusBars)
-                                } else {
-                                    Modifier
-                                },
-                            ).then(
-                                if (showWatchDogsFooter) {
-                                    Modifier.consumeWindowInsets(WindowInsets.navigationBars)
-                                } else {
-                                    Modifier
-                                },
-                            ),
+                            .fillMaxWidth(),
                 ) {
                     val focusManager = LocalFocusManager.current
                     val density = LocalDensity.current
@@ -1805,887 +1756,21 @@ class MainActivity : ComponentActivity() {
                         moe.rukamori.archivetune.ui.component.LocalBottomSheetPageState provides bottomSheetPageState,
                         moe.rukamori.archivetune.ui.component.LocalMenuState provides menuState,
                     ) {
-                        CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides screenBackDispatcherOwner) {
-                            Row {
-                                AnimatedVisibility(
-                                    visible =
-                                        useRail &&
-                                            shouldShowNavigationBar &&
-                                            (isTvDevice || !playerBottomSheetState.isExpandedOrExpanding),
-                                    enter = fadeIn(animationSpec = tween(durationMillis = if (disableAnimations) 0 else 150)),
-                                    exit = fadeOut(animationSpec = tween(durationMillis = if (disableAnimations) 0 else 100)),
-                                ) {
-                                    if (isTvDevice) {
-                                        TvNavigationRail(
-                                            items = navigationItems,
-                                            selectedItemRoute =
-                                                if (active) {
-                                                    Screens.Search.route
-                                                } else {
-                                                    currentRoute
-                                                },
-                                            modifier = Modifier,
-                                            firstItemFocusRequester = tvRailFocusRequester,
-                                            contentFocusRequester =
-                                                if (active ||
-                                                    navBackStackEntry?.destination?.route?.startsWith(OnlineSearchResultRoutePrefix) == true
-                                                ) {
-                                                    searchBarFocusRequester
-                                                } else {
-                                                    contentAreaFocusRequester
-                                                },
-                                            onItemClick = { screen ->
-                                                val wasPlayerActive = playerBottomSheetState.isExpandedOrExpanding
-                                                if (wasPlayerActive) {
-                                                    playerBottomSheetState.collapse(if (disableAnimations) snap() else spring())
-                                                }
-                                                val isSelected =
-                                                    navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
-                                                if (wasPlayerActive && isSelected) {
-                                                    return@TvNavigationRail
-                                                }
-                                                handlePrimaryNavigationClick(screen, isSelected)
-                                            },
-                                        )
-                                    } else {
-                                        Row(modifier = Modifier.fillMaxHeight()) {
-                                            NavigationRail(
-                                                containerColor =
-                                                    if (pureBlack) WatchDogsTokens.TelemetryFill else WatchDogsTokens.SlateCanvas,
-                                                contentColor = WatchDogsTokens.HudWhite,
-                                                header = { Spacer(Modifier.height(16.dp)) },
-                                            ) {
-                                                navigationItems.fastForEach { screen ->
-                                                    val isSelected =
-                                                        navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
-
-                                                    NavigationRailItem(
-                                                        selected = isSelected,
-                                                        colors =
-                                                            NavigationRailItemDefaults.colors(
-                                                                selectedIconColor = WatchDogsTokens.DedSecMintDarkText,
-                                                                selectedTextColor = WatchDogsTokens.DedSecMint,
-                                                                indicatorColor = WatchDogsTokens.DedSecMint,
-                                                                unselectedIconColor = WatchDogsTokens.OnSurfaceMuted,
-                                                                unselectedTextColor = WatchDogsTokens.OnSurfaceMuted,
-                                                            ),
-                                                        icon = {
-                                                            Icon(
-                                                                painter =
-                                                                    painterResource(
-                                                                        id = if (isSelected) screen.iconIdActive else screen.iconIdInactive,
-                                                                    ),
-                                                                contentDescription = null,
-                                                            )
-                                                        },
-                                                        label = {
-                                                            Text(
-                                                                text = stringResource(screen.titleId).uppercase(Locale.US),
-                                                                fontFamily = BarlowCondensedFontFamily,
-                                                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis,
-                                                            )
-                                                        },
-                                                        onClick = {
-                                                            val wasPlayerActive = playerBottomSheetState.isExpanded
-
-                                                            if (wasPlayerActive) {
-                                                                playerBottomSheetState.collapse(if (disableAnimations) snap() else spring())
-                                                            }
-
-                                                            if (wasPlayerActive && isSelected) return@NavigationRailItem
-                                                            handlePrimaryNavigationClick(screen, isSelected)
-                                                        },
-                                                    )
-                                                }
-                                            }
-                                            Box(
-                                                modifier =
-                                                    Modifier
-                                                        .fillMaxHeight()
-                                                        .width(1.dp)
-                                                        .background(WatchDogsTokens.BorderStroke),
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Scaffold(
-                                    containerColor = Color.Transparent,
-                                    topBar = {
-                                        if (shouldShowTopBar) {
-                                            val shouldUseFloatingTopBar =
-                                                remember(navBackStackEntry) {
-                                                    navBackStackEntry?.destination?.route == Screens.Home.route ||
-                                                        navBackStackEntry?.destination?.route == Screens.Search.route ||
-                                                        navBackStackEntry?.destination?.route == Screens.Library.route
-                                                }
-                                            val shouldShowBlurBackground =
-                                                remember(navBackStackEntry) {
-                                                    shouldUseFloatingTopBar
-                                                }
-
-                                            val surfaceColor = MaterialTheme.colorScheme.surface
-                                            val currentScrollBehavior =
-                                                when (navBackStackEntry?.destination?.route) {
-                                                    Screens.Home.route -> homeScrollBehavior
-
-                                                    Screens.Search.route -> searchScrollBehavior
-
-                                                    Screens.Library.route -> libraryScrollBehavior
-
-                                                    else -> topAppBarScrollBehavior
-                                                }
-                                            val isLibraryRoute = navBackStackEntry?.destination?.route == Screens.Library.route
-
-                                            // Rigid slide (Step 3): the header translates as a block via
-                                            // Modifier.offset while the M3 TopAppBar itself gets
-                                            // scrollBehavior = null (below), so it never collapses or
-                                            // double-renders. The floating behavior only listens to
-                                            // scroll (non-consuming) and updates heightOffset.
-                                            //
-                                            // heightOffsetLimit must be set from the measured header
-                                            // height. The header Box is a single shared shell composable
-                                            // whose size is identical for Home/Search, so onSizeChanged
-                                            // fires only once (size doesn't change on tab switch).
-                                            // Therefore: measure once here, then apply the limit to the
-                                            // CURRENT route's state via LaunchedEffect so every route gets
-                                            // its limit on entry (not just the first-measured one).
-                                            var headerHeightPx by remember { mutableStateOf(0) }
-                                            val libraryChipHeightPx = with(LocalDensity.current) { LibraryHeaderContentPadding.toPx() }
-                                            LaunchedEffect(currentScrollBehavior, headerHeightPx, libraryChipHeightPx) {
-                                                if (headerHeightPx > 0) {
-                                                    val limit = -(headerHeightPx + if (isLibraryRoute) libraryChipHeightPx else 0f)
-                                                    val state = currentScrollBehavior.state
-                                                    if (state.heightOffsetLimit != limit) {
-                                                        state.heightOffsetLimit = limit
-                                                        state.heightOffset = state.heightOffset.coerceIn(limit, 0f)
-                                                    }
-                                                }
-                                            }
-
-                                            Box(
-                                                modifier =
-                                                    Modifier
-                                                        .onSizeChanged { size ->
-                                                            if (size.height > 0) headerHeightPx = size.height
-                                                        }.offset {
-                                                            IntOffset(
-                                                                x = 0,
-                                                                y =
-                                                                    currentScrollBehavior.state.heightOffset.roundToInt(),
-                                                            )
-                                                        },
-                                            ) {
-                                                // Gradient shadow background. It lives inside the
-                                                // translating Box (which moves by the full heightOffset,
-                                                // so the TopAppBar fully hides), but a counter-offset
-                                                // clamps the gradient's net translation to [-appBarHeight, 0]
-                                                // so it parks with its top band over the status bar instead
-                                                // of sliding fully off â€” a legibility scrim once the header
-                                                // is hidden.
-                                                if (shouldShowBlurBackground) {
-                                                    val appBarHeightPx = with(LocalDensity.current) { AppBarHeight.toPx() }
-                                                    Box(
-                                                        modifier =
-                                                            Modifier
-                                                                .offset {
-                                                                    val raw = currentScrollBehavior.state.heightOffset
-                                                                    val clamped = raw.coerceAtLeast(-appBarHeightPx)
-                                                                    IntOffset(x = 0, y = (clamped - raw).roundToInt())
-                                                                }.fillMaxWidth()
-                                                                .height(AppBarHeight + topInset)
-                                                                .background(
-                                                                    Brush.verticalGradient(
-                                                                        colors =
-                                                                            listOf(
-                                                                                WatchDogsTokens.SlateCanvas.copy(alpha = 0.96f),
-                                                                                WatchDogsTokens.SlateCanvas.copy(alpha = 0.86f),
-                                                                                WatchDogsTokens.SlateCanvas.copy(alpha = 0.62f),
-                                                                                Color.Transparent,
-                                                                            ),
-                                                                    ),
-                                                                ),
-                                                    )
-                                                }
-
-                                                Column {
-                                                    TopAppBar(
-                                                        windowInsets =
-                                                            WindowInsets.safeDrawing.only(
-                                                                (
-                                                                    if (useRail) {
-                                                                        WindowInsetsSides.Right
-                                                                    } else {
-                                                                        WindowInsetsSides.Horizontal
-                                                                    }
-                                                                ).let { sides ->
-                                                                    if (showWatchDogsTopChrome) sides else sides + WindowInsetsSides.Top
-                                                                },
-                                                            ),
-                                                        title = {
-                                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                                // app icon
-                                                                Icon(
-                                                                    painter = painterResource(R.drawable.about_appbar),
-                                                                    contentDescription = null,
-                                                                    tint = WatchDogsTokens.CtOsCyan,
-                                                                    modifier =
-                                                                        Modifier
-                                                                            .size(30.dp)
-                                                                            .padding(end = 6.dp),
-                                                                )
-                                                                Text(
-                                                                    text = stringResource(R.string.app_name).uppercase(Locale.US),
-                                                                    fontFamily = BarlowCondensedFontFamily,
-                                                                    fontWeight = FontWeight.ExtraBold,
-                                                                    fontSize = 18.sp,
-                                                                    letterSpacing = 1.sp,
-                                                                    maxLines = 1,
-                                                                    overflow = TextOverflow.Ellipsis,
-                                                                )
-                                                            }
-                                                        },
-                                                    actions = {
-                                                        val hasUpdateAvailable =
-                                                            BuildConfig.UPDATER_AVAILABLE &&
-                                                                Updater.isUpdateAvailable(latestVersionName, BuildConfig.VERSION_NAME)
-                                                        val newsTooltipState = rememberTooltipState()
-                                                        val newsLifecycleOwner = LocalLifecycleOwner.current
-                                                        LaunchedEffect(
-                                                            latestUnreadNewsTimestamp,
-                                                            newsLifecycleOwner,
-                                                            newsTooltipState,
-                                                        ) {
-                                                            val timestamp = latestUnreadNewsTimestamp
-                                                            if (timestamp == null) {
-                                                                newsTooltipState.dismiss()
-                                                                return@LaunchedEffect
-                                                            }
-                                                            newsLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                                                                if (newsViewModel.claimUnreadNewsTooltip(timestamp)) {
-                                                                    try {
-                                                                        newsTooltipState.show()
-                                                                    } finally {
-                                                                        newsTooltipState.dismiss()
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        TooltipBox(
-                                                            positionProvider =
-                                                                if (hasUnreadNews) {
-                                                                    TooltipDefaults.rememberRichTooltipPositionProvider()
-                                                                } else {
-                                                                    TooltipDefaults.rememberPlainTooltipPositionProvider()
-                                                                },
-                                                            tooltip = {
-                                                                if (hasUnreadNews) {
-                                                                    RichTooltip(
-                                                                        title = { Text(stringResource(R.string.news_tooltip_title)) },
-                                                                    ) {
-                                                                        Text(stringResource(R.string.news_tooltip_body))
-                                                                    }
-                                                                } else {
-                                                                    PlainTooltip {
-                                                                        Text(stringResource(R.string.more_options))
-                                                                    }
-                                                                }
-                                                            },
-                                                            state = newsTooltipState,
-                                                        ) {
-                                                            Box {
-                                                                TranslucentTopAppBarIconButton(
-                                                                    onClick = {
-                                                                        newsTooltipState.dismiss()
-                                                                        mainMenuViewModel.toggle()
-                                                                    },
-                                                                ) {
-                                                                    BadgedBox(badge = {
-                                                                        if (hasUnreadNews || hasUpdateAvailable) {
-                                                                            Badge()
-                                                                        }
-                                                                    }) {
-                                                                        Icon(
-                                                                            painter = painterResource(R.drawable.more_horiz),
-                                                                            contentDescription =
-                                                                                stringResource(R.string.more_options),
-                                                                        )
-                                                                    }
-                                                                }
-                                                                TopAppBarOverflowMenu(
-                                                                    expanded = topAppBarOverflowExpanded,
-                                                                    profileState = menuProfileState,
-                                                                    accountImageUrl = menuAccountImageUrl,
-                                                                    hazeState = menuHazeState,
-                                                                    pureBlack = pureBlack,
-                                                                    hasUnreadNews = hasUnreadNews,
-                                                                    hasUpdateAvailable = hasUpdateAvailable,
-                                                                    onDismissRequest = mainMenuViewModel::dismiss,
-                                                                    onSelect = { destination ->
-                                                                        newsTooltipState.dismiss()
-                                                                        mainMenuViewModel.select(destination)
-                                                                    },
-                                                                )
-                                                            }
-                                                        }
-                                                    },
-                                                    scrollBehavior =
-                                                        if (shouldUseFloatingTopBar) {
-                                                            null
-                                                        } else {
-                                                            topAppBarScrollBehavior
-                                                        },
-                                                        colors =
-                                                            TopAppBarDefaults.topAppBarColors(
-                                                                containerColor =
-                                                                    if (shouldUseFloatingTopBar) {
-                                                                        WatchDogsTokens.SlateCanvas.copy(alpha = 0.94f)
-                                                                    } else if (pureBlack) {
-                                                                        WatchDogsTokens.TelemetryFill
-                                                                    } else {
-                                                                        WatchDogsTokens.SlateCanvas
-                                                                    },
-                                                                scrolledContainerColor =
-                                                                    if (shouldUseFloatingTopBar) {
-                                                                        WatchDogsTokens.SlateCanvas.copy(alpha = 0.96f)
-                                                                    } else if (pureBlack) {
-                                                                        WatchDogsTokens.TelemetryFill
-                                                                    } else {
-                                                                        WatchDogsTokens.SlateCanvas
-                                                                    },
-                                                                titleContentColor = WatchDogsTokens.HudWhite,
-                                                                actionIconContentColor = WatchDogsTokens.CtOsCyan,
-                                                                navigationIconContentColor = WatchDogsTokens.HudWhite,
-                                                            ),
-                                                    )
-                                                    HorizontalDivider(thickness = 1.dp, color = WatchDogsTokens.BorderStroke)
-                                                }
-                                            }
-                                        }
-                                        AnimatedVisibility(
-                                            visible =
-                                                active ||
-                                                    navBackStackEntry?.destination?.route?.startsWith(OnlineSearchResultRoutePrefix) == true,
-                                            enter = fadeIn(animationSpec = tween(durationMillis = if (disableAnimations) 0 else 300)),
-                                            exit = fadeOut(animationSpec = tween(durationMillis = if (disableAnimations) 0 else 200)),
-                                        ) {
-                                            TopSearch(
-                                                query = query,
-                                                onQueryChange = onQueryChange,
-                                                onSearch = onSearch,
-                                                active = active,
-                                                onActiveChange = onActiveChange,
-                                                placeholder = {
-                                                    Text(
-                                                        text =
-                                                            stringResource(
-                                                                when (searchSource) {
-                                                                    SearchSource.LOCAL -> R.string.search_library
-                                                                    SearchSource.ONLINE -> R.string.search_yt_music
-                                                                },
-                                                            ),
-                                                    )
-                                                },
-                                                leadingIcon = {
-                                                    IconButton(
-                                                        onClick = {
-                                                            when {
-                                                                active -> {
-                                                                    onActiveChange(false)
-                                                                }
-
-                                                                !navigationItems.fastAny {
-                                                                    it.route == navBackStackEntry?.destination?.route
-                                                                } -> {
-                                                                    navController.navigateUp()
-                                                                }
-
-                                                                else -> {
-                                                                    onActiveChange(true)
-                                                                }
-                                                            }
-                                                        },
-                                                        onLongClick = {
-                                                            when {
-                                                                active -> {}
-
-                                                                !navigationItems.fastAny {
-                                                                    it.route == navBackStackEntry?.destination?.route
-                                                                } -> {
-                                                                    navController.backToMain()
-                                                                }
-
-                                                                else -> {}
-                                                            }
-                                                        },
-                                                    ) {
-                                                        Icon(
-                                                            painterResource(
-                                                                if (active ||
-                                                                    !navigationItems.fastAny {
-                                                                        it.route == navBackStackEntry?.destination?.route
-                                                                    }
-                                                                ) {
-                                                                    R.drawable.arrow_back
-                                                                } else {
-                                                                    R.drawable.search
-                                                                },
-                                                            ),
-                                                            contentDescription = null,
-                                                        )
-                                                    }
-                                                },
-                                                trailingIcon = {
-                                                    Row {
-                                                        if (active) {
-                                                            if (query.text.isNotEmpty()) {
-                                                                IconButton(
-                                                                    onClick = {
-                                                                        onQueryChange(
-                                                                            TextFieldValue(
-                                                                                "",
-                                                                            ),
-                                                                        )
-                                                                    },
-                                                                ) {
-                                                                    Icon(
-                                                                        painter = painterResource(R.drawable.close),
-                                                                        contentDescription = null,
-                                                                    )
-                                                                }
-                                                            }
-                                                            IconButton(
-                                                                onClick = {
-                                                                    searchSource =
-                                                                        if (searchSource ==
-                                                                            SearchSource.ONLINE
-                                                                        ) {
-                                                                            SearchSource.LOCAL
-                                                                        } else {
-                                                                            SearchSource.ONLINE
-                                                                        }
-                                                                },
-                                                            ) {
-                                                                Icon(
-                                                                    painter =
-                                                                        painterResource(
-                                                                            when (searchSource) {
-                                                                                SearchSource.LOCAL -> R.drawable.library_music
-                                                                                SearchSource.ONLINE -> R.drawable.language
-                                                                            },
-                                                                        ),
-                                                                    contentDescription = null,
-                                                                )
-                                                            }
-                                                        } else if (currentRoute?.startsWith(OnlineSearchResultRoutePrefix) == true) {
-                                                            OnlineSearchSortMenu(
-                                                                selectedSort = onlineSearchSort,
-                                                                onSortSelected = { onlineSearchSort = it },
-                                                            )
-                                                        }
-                                                    }
-                                                },
-                                                modifier =
-                                                    Modifier
-                                                        .focusRequester(searchBarFocusRequester)
-                                                        .let { with(this@BoxWithConstraints) { it.align(Alignment.TopCenter) } },
-                                                windowInsets =
-                                                    if (showWatchDogsTopChrome) {
-                                                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-                                                    } else {
-                                                        WindowInsets.systemBars
-                                                    },
-                                                focusRequester = searchBarFocusRequester,
-                                                leftFocusRequester = tvRailFocusRequester,
-                                                colors =
-                                                    if (pureBlack && active) {
-                                                        SearchBarDefaults.colors(
-                                                            containerColor = Color.Black,
-                                                            dividerColor = Color.DarkGray,
-                                                            inputFieldColors =
-                                                                TextFieldDefaults.colors(
-                                                                    focusedTextColor = Color.White,
-                                                                    unfocusedTextColor = Color.Gray,
-                                                                    focusedContainerColor = Color.Transparent,
-                                                                    unfocusedContainerColor = Color.Transparent,
-                                                                    cursorColor = Color.White,
-                                                                    focusedIndicatorColor = Color.Transparent,
-                                                                    unfocusedIndicatorColor = Color.Transparent,
-                                                                ),
-                                                        )
-                                                    } else {
-                                                        SearchBarDefaults.colors(
-                                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                                        )
-                                                    },
-                                            ) {
-                                                Crossfade(
-                                                    targetState = searchSource,
-                                                    animationSpec = tween(durationMillis = if (disableAnimations) 0 else 300),
-                                                    label = "",
-                                                    modifier =
-                                                        Modifier
-                                                            .fillMaxSize()
-                                                            .hazeSource(floatingBarsHazeState, zIndex = 1f)
-                                                            .padding(
-                                                                bottom = if (!playerBottomSheetState.isDismissed) MiniPlayerHeight else 0.dp,
-                                                            ).navigationBarsPadding(),
-                                                ) { searchSource ->
-                                                    when (searchSource) {
-                                                        SearchSource.LOCAL -> {
-                                                            LocalSearchScreen(
-                                                                query = query.text,
-                                                                navController = navController,
-                                                                onDismiss = { onActiveChange(false) },
-                                                                pureBlack = pureBlack,
-                                                            )
-                                                        }
-
-                                                        SearchSource.ONLINE -> {
-                                                            OnlineSearchScreen(
-                                                                query = query.text,
-                                                                onQueryChange = onQueryChange,
-                                                                navController = navController,
-                                                                onSearch = {
-                                                                    navController.navigate(onlineSearchResultRoute(it))
-                                                                    if (!pauseSearchHistory) {
-                                                                        database.query {
-                                                                            insert(SearchHistory(query = it))
-                                                                        }
-                                                                    }
-                                                                },
-                                                                onDismiss = { onActiveChange(false) },
-                                                                pureBlack = pureBlack,
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    },
-                                    bottomBar = {
-                                        Box {
-                                            val navigationProximityProvider: () -> Float =
-                                                remember(playerBottomSheetState, bottomNavigationBarHeightState) {
-                                                    {
-                                                        val navRatio =
-                                                            (bottomNavigationBarHeightState.value / navVisibleHeight).coerceIn(0f, 1f)
-                                                        val isNavTransitioning =
-                                                            bottomNavigationBarHeightState.value > 0.dp &&
-                                                                bottomNavigationBarHeightState.value < navVisibleHeight
-                                                        val morphThreshold = MiniPlayerHeight + MiniPlayerBottomSpacing
-                                                        val swipeDeviation =
-                                                            if (isNavTransitioning && playerBottomSheetState.targetAnchor == COLLAPSED_ANCHOR) {
-                                                                0.dp
-                                                            } else {
-                                                                playerBottomSheetState.value.let { v ->
-                                                                    if (v < playerBottomSheetState.collapsedBound) {
-                                                                        playerBottomSheetState.collapsedBound - v
-                                                                    } else {
-                                                                        v - playerBottomSheetState.collapsedBound
-                                                                    }
-                                                                }
-                                                            }
-                                                        val sheetPresence = (1f - (swipeDeviation / morphThreshold)).coerceIn(0f, 1f)
-                                                        navRatio * sheetPresence
-                                                    }
-                                                }
-
-                                            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides playerBackDispatcherOwner) {
-                                                BottomSheetPlayer(
-                                                    state = playerBottomSheetState,
-                                                    navController = navController,
-                                                    hazeState = floatingBarsHazeState,
-                                                    pureBlack = pureBlack,
-                                                    navigationProximityProvider = navigationProximityProvider,
-                                                    navigationBarMode = navigationBarMode,
-                                                )
-                                            }
-
-                                            if (useRail) return@Box
-
-                                            val navSlideDistance =
-                                                bottomInset + floatingBarsBottomPadding + navVisibleHeight
-
-                                            Box(
-                                                modifier =
-                                                    Modifier
-                                                        .align(Alignment.BottomCenter)
-                                                        .height(navSlideDistance)
-                                                        .offset {
-                                                            if (bottomNavigationBarHeight == 0.dp) {
-                                                                IntOffset(
-                                                                    x = 0,
-                                                                    y = navSlideDistance.roundToPx(),
-                                                                )
-                                                            } else {
-                                                                val slideOffset =
-                                                                    navSlideDistance *
-                                                                        playerBottomSheetState.progress.coerceIn(
-                                                                            0f,
-                                                                            1f,
-                                                                        )
-                                                                val hideOffset =
-                                                                    navSlideDistance *
-                                                                        (
-                                                                            1 -
-                                                                                bottomNavigationBarHeight.coerceAtMost(navVisibleHeight) /
-                                                                                navVisibleHeight
-                                                                        )
-                                                                IntOffset(
-                                                                    x = 0,
-                                                                    y = (slideOffset + hideOffset).roundToPx(),
-                                                                )
-                                                            }
-                                                        },
-                                            ) {
-                                                FloatingNavigationToolbar(
-                                                    items = navigationItems,
-                                                    pureBlack = pureBlack,
-                                                    backgroundStyle = navigationBarBackgroundStyle,
-                                                    hazeState = floatingBarsHazeState,
-                                                    miniPlayerProximityProvider = navigationProximityProvider,
-                                                    navigationBarMode = navigationBarMode,
-                                                    modifier =
-                                                        Modifier
-                                                            .align(Alignment.BottomCenter)
-                                                            .padding(
-                                                                start = NavigationBarHorizontalPadding,
-                                                                end = NavigationBarHorizontalPadding,
-                                                                bottom = bottomInset + floatingBarsBottomPadding,
-                                                            ).height(navVisibleHeight),
-                                                    isSelected = { screen ->
-                                                        navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } ==
-                                                            true
-                                                    },
-                                                    onItemClick = { screen, isSelected ->
-                                                        val wasPlayerActive = playerBottomSheetState.isExpandedOrExpanding
-                                                        if (wasPlayerActive) {
-                                                            playerBottomSheetState.collapse(
-                                                                if (disableAnimations) snap() else spring(),
-                                                            )
-                                                        }
-                                                        if (!wasPlayerActive || !isSelected) {
-                                                            handlePrimaryNavigationClick(screen, isSelected)
-                                                        }
-                                                    },
-                                                    onSearchItemDoubleClick = {
-                                                        searchSource = SearchSource.ONLINE
-                                                        openSearch()
-                                                    },
-                                                )
-                                            }
-
-                                            val homeOverflowFabBottomPadding =
-                                                bottomInset +
-                                                    floatingBarsBottomPadding +
-                                                    navVisibleHeight +
-                                                    HomeOverflowFabSpacing +
-                                                    if (playerBottomSheetState.isCollapsed) {
-                                                        MiniPlayerHeight + MiniPlayerBottomSpacing
-                                                    } else {
-                                                        0.dp
-                                                    }
-                                            HomeOverflowFabVisibility(
-                                                visible = showHomeOverflowFab,
-                                                modifier =
-                                                    Modifier
-                                                        .align(Alignment.BottomEnd)
-                                                        .padding(
-                                                            end = NavigationBarHorizontalPadding,
-                                                            bottom = homeOverflowFabBottomPadding,
-                                                        ),
-                                            ) {
-                                                HomeOverflowFab(
-                                                    expanded = homeOverflowMenuExpanded,
-                                                    pureBlack = pureBlack,
-                                                    hazeState = menuHazeState,
-                                                    onExpandedChange = { homeOverflowMenuExpanded = it },
-                                                    onShuffleClick = {
-                                                        val useLocalSource =
-                                                            when {
-                                                                allLocalItems.isNotEmpty() && allYtItems.isNotEmpty() -> {
-                                                                    Random.nextFloat() < 0.5f
-                                                                }
-
-                                                                allLocalItems.isNotEmpty() -> {
-                                                                    true
-                                                                }
-
-                                                                else -> {
-                                                                    false
-                                                                }
-                                                            }
-
-                                                        coroutineScope.launch(Dispatchers.Main) {
-                                                            if (useLocalSource) {
-                                                                when (val luckyItem = allLocalItems.random()) {
-                                                                    is Song -> {
-                                                                        playerConnection?.playQueue(
-                                                                            if (luckyItem.song.isLocal) {
-                                                                                ListQueue(items = listOf(luckyItem.toMediaItem()))
-                                                                            } else {
-                                                                                YouTubeQueue.radio(luckyItem.toMediaMetadata())
-                                                                            },
-                                                                        )
-                                                                    }
-
-                                                                    is Album -> {
-                                                                        val albumWithSongs =
-                                                                            withContext(Dispatchers.IO) {
-                                                                                database.albumWithSongs(luckyItem.id).first()
-                                                                            }
-
-                                                                        albumWithSongs?.let {
-                                                                            playerConnection?.playQueue(LocalAlbumRadio(it))
-                                                                        }
-                                                                    }
-
-                                                                    is Artist -> {
-                                                                        Unit
-                                                                    }
-
-                                                                    is Playlist -> {
-                                                                        Unit
-                                                                    }
-                                                                }
-                                                            } else {
-                                                                when (val luckyItem = allYtItems.random()) {
-                                                                    is SongItem -> {
-                                                                        playerConnection?.playQueue(
-                                                                            YouTubeQueue.radio(luckyItem.toMediaMetadata()),
-                                                                        )
-                                                                    }
-
-                                                                    is AlbumItem -> {
-                                                                        playerConnection?.playQueue(
-                                                                            YouTubeAlbumRadio(luckyItem.playlistId),
-                                                                        )
-                                                                    }
-
-                                                                    is ArtistItem -> {
-                                                                        luckyItem.radioEndpoint?.let {
-                                                                            playerConnection?.playQueue(YouTubeQueue(it))
-                                                                        }
-                                                                    }
-
-                                                                    is PlaylistItem -> {
-                                                                        luckyItem.playEndpoint?.let {
-                                                                            playerConnection?.playQueue(YouTubeQueue.playlist(it))
-                                                                        }
-                                                                    }
-
-                                                                    is PodcastItem -> {
-                                                                        navController.navigate("podcast/${Uri.encode(luckyItem.browseId)}")
-                                                                    }
-
-                                                                    is EpisodeItem -> {
-                                                                        playerConnection?.playQueue(
-                                                                            ListQueue(
-                                                                                title = luckyItem.podcast?.name ?: luckyItem.title,
-                                                                                items = listOf(luckyItem.toMediaItem()),
-                                                                            ),
-                                                                        )
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    },
-                                                    onMusicRecognitionClick = {
-                                                        navController.navigate(MusicRecognitionRoute)
-                                                    },
-                                                    onMusicTogetherClick = {
-                                                        navController.navigate("settings/music_together")
-                                                    },
-                                                )
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxSize().hazeSource(menuHazeState),
-                                ) {
-                                    var transitionDirection =
-                                        AnimatedContentTransitionScope.SlideDirection.Left
-
-                                    if (navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route }) {
-                                        if (navigationItems.fastAny { it.route == previousTab }) {
-                                            val curIndex =
-                                                navigationItems.indexOf(
-                                                    navigationItems.fastFirstOrNull {
-                                                        it.route == navBackStackEntry?.destination?.route
-                                                    },
-                                                )
-
-                                            val prevIndex =
-                                                navigationItems.indexOf(
-                                                    navigationItems.fastFirstOrNull {
-                                                        it.route == previousTab
-                                                    },
-                                                )
-
-                                            if (prevIndex > curIndex) {
-                                                AnimatedContentTransitionScope.SlideDirection.Right.also {
-                                                    transitionDirection = it
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    val backEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-                                        remember(disableAnimations, navigationItems) {
-                                            {
-                                                if (disableAnimations) {
-                                                    fadeIn(tween(0))
-                                                } else if ((
-                                                        navigationItems.fastAny { it.route == initialState.destination.route } ||
-                                                            initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true
-                                                    ) &&
-                                                    navigationItems.fastAny { it.route == targetState.destination.route }
-                                                ) {
-                                                    fadeIn(tween(250))
-                                                } else {
-                                                    slideInHorizontally(animationSpec = tween(250)) { -it }
-                                                }
-                                            }
-                                        }
-                                    val backExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-                                        remember(disableAnimations, navigationItems) {
-                                            {
-                                                if (disableAnimations) {
-                                                    fadeOut(tween(0))
-                                                } else if ((
-                                                        navigationItems.fastAny { it.route == initialState.destination.route } ||
-                                                            initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true
-                                                    ) &&
-                                                    navigationItems.fastAny { it.route == targetState.destination.route }
-                                                ) {
-                                                    fadeOut(tween(200))
-                                                } else {
-                                                    slideOutHorizontally(animationSpec = tween(200)) { it }
-                                                }
-                                            }
-                                        }
-
+                        WatchDogsAppRoot(
+                            navController = navController,
+                            systemOverlayContent = {
+                                CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides screenBackDispatcherOwner) {
                                     NavHost(
                                         navController = navController,
                                         startDestination =
                                             if (launchMusicRecognitionFromShortcut) {
                                                 MusicRecognitionRoute
                                             } else {
-                                                when (tabOpenedFromShortcut ?: defaultOpenTab) {
-                                                    NavigationTab.HOME -> Screens.Home.route
-                                                    NavigationTab.LIBRARY -> Screens.Library.route
-                                                    else -> Screens.Home.route
-                                                }
+                                                "watchdogs_idle"
                                             },
                                         enterTransition = {
                                             if (disableAnimations) {
                                                 fadeIn(tween(0))
-                                            } else if (initialState.destination.route in topLevelScreens &&
-                                                targetState.destination.route in topLevelScreens
-                                            ) {
-                                                fadeIn(tween(250))
                                             } else {
                                                 fadeIn(tween(250)) + slideInHorizontally(animationSpec = tween(250)) { it }
                                             }
@@ -2693,52 +1778,31 @@ class MainActivity : ComponentActivity() {
                                         exitTransition = {
                                             if (disableAnimations) {
                                                 fadeOut(tween(0))
-                                            } else if (initialState.destination.route in topLevelScreens &&
-                                                targetState.destination.route in topLevelScreens
-                                            ) {
-                                                fadeOut(tween(200))
                                             } else {
                                                 fadeOut(tween(200)) + slideOutHorizontally(animationSpec = tween(200)) { -it }
                                             }
                                         },
-                                        popEnterTransition = backEnterTransition,
-                                        popExitTransition = backExitTransition,
-                                        predictivePopEnterTransition = { _ ->
-                                            if (targetState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
-                                                if (disableAnimations) {
-                                                    fadeIn(tween(0))
-                                                } else if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
-                                                    fadeIn(tween(250))
-                                                } else {
-                                                    fadeIn(tween(250)) + slideInHorizontally { -it / 2 }
-                                                }
+                                        popEnterTransition = {
+                                            if (disableAnimations) {
+                                                fadeIn(tween(0))
                                             } else {
-                                                backEnterTransition()
+                                                fadeIn(tween(250)) + slideInHorizontally(animationSpec = tween(250)) { -it / 2 }
                                             }
                                         },
-                                        predictivePopExitTransition = { _ ->
-                                            if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
-                                                fadeOut(tween(if (disableAnimations) 0 else 200))
+                                        popExitTransition = {
+                                            if (disableAnimations) {
+                                                fadeOut(tween(0))
                                             } else {
-                                                backExitTransition()
+                                                slideOutHorizontally(animationSpec = tween(200)) { it }
                                             }
                                         },
                                         modifier =
                                             Modifier
+                                                .fillMaxSize()
                                                 .hazeSource(floatingBarsHazeState)
-                                                .then(
-                                                    if (isTvDevice) {
-                                                        Modifier
-                                                            .focusRequester(contentAreaFocusRequester)
-                                                            .focusGroup()
-                                                            .focusable()
-                                                    } else {
-                                                        Modifier
-                                                    },
-                                                ).nestedScroll(
-                                                    topAppBarScrollBehavior.nestedScrollConnection,
-                                                ),
+                                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
                                     ) {
+                                        composable("watchdogs_idle") {}
                                         navigationBuilder(
                                             navController,
                                             topAppBarScrollBehavior,
@@ -2753,8 +1817,8 @@ class MainActivity : ComponentActivity() {
                                         )
                                     }
                                 }
-                            }
-                        }
+                            },
+                        )
 
                         BottomSheetMenu(
                             state = LocalMenuState.current,
@@ -2798,7 +1862,7 @@ class MainActivity : ComponentActivity() {
                                 Modifier
                                     .align(Alignment.TopCenter)
                                     .padding(
-                                        top = if (shouldShowTopBar) topInset + AppBarHeight + 8.dp else topInset + 8.dp,
+                                        top = topInset + 8.dp,
                                         start = 16.dp,
                                         end = 16.dp,
                                     ).zIndex(10f),
@@ -2808,86 +1872,7 @@ class MainActivity : ComponentActivity() {
                     pendingBackupRestoreUri?.let { uri ->
                         BackupRestoreFromIntentDialog(uri = uri)
                     }
-
-                    LaunchedEffect(shouldShowSearchBar, openSearchImmediately) {
-                        if (shouldShowSearchBar && openSearchImmediately) {
-                            onActiveChange(true)
-                            try {
-                                delay(100)
-                                searchBarFocusRequester.requestFocus()
-                            } catch (_: Exception) {
-                            }
-                            openSearchImmediately = false
-                        }
-                    }
-
-                    val openSearchFromRoute =
-                        navBackStackEntry
-                            ?.savedStateHandle
-                            ?.getStateFlow("openSearch", false)
-                            ?.collectAsStateWithLifecycle()
-
-                    LaunchedEffect(openSearchFromRoute?.value) {
-                        if (openSearchFromRoute?.value == true) {
-                            navBackStackEntry?.savedStateHandle?.set("openSearch", false)
-                            openSearch()
-                        }
-                    }
-
-                    SideEffect {
-                        onFooterSelectState.value = {
-                            when {
-                                playerBottomSheetState.isExpanded -> {
-                                    playerBottomSheetState.collapseSoft()
-                                }
-                                active -> {
-                                    onActiveChange(false)
-                                }
-                                else -> {
-                                    openSearch()
-                                }
-                            }
-                        }
-                        onFooterHomeState.value = {
-                            if (playerBottomSheetState.isExpandedOrExpanding) {
-                                playerBottomSheetState.collapseSoft()
-                            }
-                            if (active) {
-                                onActiveChange(false)
-                            }
-                            if (currentRoute != Screens.Home.route) {
-                                navController.navigate(Screens.Home.route) {
-                                    popUpTo(navController.graph.startDestinationId) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            }
-                        }
-                        onFooterReturnState.value = {
-                            when {
-                                playerBottomSheetState.isExpandedOrExpanding -> {
-                                    playerBottomSheetState.collapseSoft()
-                                }
-                                active -> {
-                                    onActiveChange(false)
-                                }
-                                else -> {
-                                    navController.navigateUp()
-                                }
-                            }
-                        }
-                    }
                 }
-
-                    if (showWatchDogsFooter) {
-                        BottomOsFooterBar(
-                            onSelectClick = { onFooterSelectState.value.invoke() },
-                            onHomeClick = { onFooterHomeState.value.invoke() },
-                            onReturnClick = { onFooterReturnState.value.invoke() },
-                        )
-                    }
                 }
             }
         }

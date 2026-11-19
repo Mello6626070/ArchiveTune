@@ -83,6 +83,7 @@ import moe.rukamori.archivetune.ui.component.MediaDetailStatePanel
 import moe.rukamori.archivetune.ui.utils.YtimgResizePolicy
 import moe.rukamori.archivetune.ui.utils.resize
 import moe.rukamori.archivetune.viewmodels.PodcastViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 const val PodcastRoute = "podcast/{browseId}"
 
@@ -494,7 +495,7 @@ private fun PodcastTopAppBar(
         if (isSearchActive) focusRequester.requestFocus()
     }
 
-    TopAppBar(
+    WatchDogsTopAppBar(
         title = {
             if (isSearchActive) {
                 TextField(

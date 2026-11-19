@@ -77,6 +77,7 @@ import moe.rukamori.archivetune.viewmodels.MusicRecognitionDetailsEvent
 import moe.rukamori.archivetune.viewmodels.MusicRecognitionDetailsState
 import moe.rukamori.archivetune.viewmodels.MusicRecognitionDetailsViewModel
 import moe.rukamori.archivetune.viewmodels.RecognizedTrackUiModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
 fun MusicRecognitionDetailsScreen(
@@ -133,7 +134,7 @@ private fun MusicRecognitionDetailsContent(
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            MediumFlexibleTopAppBar(
+            WatchDogsTopAppBar(
                 title = { Text(stringResource(R.string.music_recognition)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

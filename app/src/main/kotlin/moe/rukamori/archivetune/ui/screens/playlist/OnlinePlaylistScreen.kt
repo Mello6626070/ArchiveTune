@@ -128,6 +128,7 @@ import moe.rukamori.archivetune.ui.utils.sendAddMissingDownloads
 import moe.rukamori.archivetune.ui.utils.sendRemoveDownloads
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.OnlinePlaylistViewModel
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -786,7 +787,7 @@ fun OnlinePlaylistScreen(
                 )
             }
 
-        TopAppBar(
+        WatchDogsTopAppBar(
             colors = topAppBarColors,
             title = {
                 if (selection) {

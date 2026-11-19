@@ -143,6 +143,53 @@ class FftAudioProcessorTest {
         assertTrue(captured.any { kotlin.math.abs(it) > 0.05f })
     }
 
+    @Test
+    fun `SpectrumDisplayMode defaults to WAVE and cycles cleanly`() {
+        assertEquals(SpectrumDisplayMode.WAVE, SpectrumDisplayMode.entries.first())
+        assertEquals(SpectrumDisplayMode.BARS, SpectrumDisplayMode.WAVE.next())
+        assertEquals(SpectrumDisplayMode.OFF, SpectrumDisplayMode.BARS.next())
+        assertEquals(SpectrumDisplayMode.WAVE, SpectrumDisplayMode.OFF.next())
+    }
+
+    @Test
+    fun `FftMath extractSmoothWaveform stabilizes rising zero-crossing and blends frames`() {
+        val sampleRate = 48_000
+        val frame1Pcm = FloatArray(FftMath.FFT_SIZE) { i ->
+            sin(2.0 * PI * 240.0 * i / sampleRate).toFloat() * 0.8f
+        }
+        val frame2ShiftedPcm = FloatArray(FftMath.FFT_SIZE) { i ->
+            sin(2.0 * PI * 240.0 * (i + 37) / sampleRate).toFloat() * 0.8f
+        }
+
+        val wave1 = FloatArray(VisualizerFrame.WAVEFORM_POINTS)
+        val wave2 = FloatArray(VisualizerFrame.WAVEFORM_POINTS)
+
+        FftMath.extractSmoothWaveform(
+            pcmSamples = frame1Pcm,
+            prevWaveform = FloatArray(VisualizerFrame.WAVEFORM_POINTS),
+            outWaveform = wave1,
+            smoothing = 1f,
+        )
+        FftMath.extractSmoothWaveform(
+            pcmSamples = frame2ShiftedPcm,
+            prevWaveform = wave1,
+            outWaveform = wave2,
+            smoothing = 0.55f,
+        )
+
+        // Zero-crossing lock guarantees start near 0 and rising slope on initial samples.
+        assertTrue("Expected wave1[0] near zero-crossing, got ${wave1[0]}", kotlin.math.abs(wave1[0]) < 0.25f)
+        assertTrue("Expected wave1 rising after trigger", wave1[2] > wave1[0])
+
+        // Consecutive phase-shifted frames stay closely correlated instead of jumping wildly.
+        var maxDelta = 0f
+        for (i in wave1.indices) {
+            val delta = kotlin.math.abs(wave2[i] - wave1[i])
+            if (delta > maxDelta) maxDelta = delta
+        }
+        assertTrue("Expected bounded frame-to-frame delta, got $maxDelta", maxDelta < 0.35f)
+    }
+
     private fun generateSine(
         freqHz: Float,
         sampleRate: Int,

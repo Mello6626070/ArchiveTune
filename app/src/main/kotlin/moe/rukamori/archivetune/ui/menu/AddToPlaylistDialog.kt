@@ -424,7 +424,7 @@ fun AddToPlaylistDialog(
                                             focusedIndicatorColor = Color.Transparent,
                                             unfocusedIndicatorColor = Color.Transparent,
                                         ),
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = RoundedCornerShape(0.dp),
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
@@ -487,7 +487,7 @@ fun AddToPlaylistDialog(
                                             modifier =
                                                 Modifier
                                                     .size(44.dp)
-                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .clip(RoundedCornerShape(0.dp))
                                                     .background(MaterialTheme.colorScheme.primaryContainer),
                                         ) {
                                             Icon(
@@ -814,7 +814,7 @@ private fun AddToPlaylistSortChip(
             }
         },
         modifier = modifier.heightIn(min = minHeight),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(0.dp),
         border = null,
         colors =
             FilterChipDefaults.filterChipColors(

@@ -4,16 +4,39 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.StateFlow
 import moe.rukamori.archivetune.watchdogs.dsp.SpectrumDisplayMode
 import moe.rukamori.archivetune.watchdogs.dsp.VisualizerFrame
+import kotlin.math.PI
+import kotlin.math.pow
+import kotlin.math.sin
+
+@Composable
+fun LiveSpectrumOverlay(
+    frameFlow: StateFlow<VisualizerFrame>,
+    mode: SpectrumDisplayMode,
+    modifier: Modifier = Modifier,
+) {
+    if (mode == SpectrumDisplayMode.OFF) return
+    val frameState = frameFlow.collectAsStateWithLifecycle()
+    SpectrumOverlayCanvas(
+        frameProvider = { frameState.value },
+        mode = mode,
+        modifier = modifier,
+    )
+}
 
 @Composable
 fun SpectrumOverlay(
@@ -22,35 +45,61 @@ fun SpectrumOverlay(
     modifier: Modifier = Modifier,
 ) {
     if (mode == SpectrumDisplayMode.OFF) return
+    SpectrumOverlayCanvas(
+        frameProvider = { frame },
+        mode = mode,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun SpectrumOverlayCanvas(
+    frameProvider: () -> VisualizerFrame,
+    mode: SpectrumDisplayMode,
+    modifier: Modifier = Modifier,
+) {
+    val strokePath = remember { Path() }
+    val fillPath = remember { Path() }
+    val bgBrush = remember {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.Transparent,
+                WatchDogsTokens.TelemetryFill.copy(alpha = 0.72f),
+            ),
+        )
+    }
+    val waveFillBrush = remember {
+        Brush.verticalGradient(
+            colors = listOf(
+                WatchDogsTokens.CtOsCyan.copy(alpha = 0.28f),
+                WatchDogsTokens.DedSecMint.copy(alpha = 0.02f),
+            ),
+        )
+    }
+    val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f) }
 
     Canvas(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(48.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp),
     ) {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
 
+        val frame = frameProvider()
+
         drawRect(
-            brush =
-                Brush.verticalGradient(
-                    colors =
-                        listOf(
-                            Color.Transparent,
-                            WatchDogsTokens.TelemetryFill.copy(alpha = 0.72f),
-                        ),
-                ),
+            brush = bgBrush,
             size = size,
         )
 
-        val gridStroke = WatchDogsTokens.BorderStroke.copy(alpha = 0.45f)
         drawLine(
-            color = gridStroke,
+            color = WatchDogsTokens.BorderStroke,
             start = Offset(0f, h * 0.5f),
             end = Offset(w, h * 0.5f),
             strokeWidth = 1.dp.toPx(),
+            pathEffect = dashEffect,
         )
         drawLine(
             color = WatchDogsTokens.CtOsCyan.copy(alpha = 0.45f),
@@ -99,25 +148,46 @@ fun SpectrumOverlay(
                 val wave = frame.waveform
                 if (wave.size < 2) return@Canvas
 
-                val midY = h * 0.54f
-                val amp = h * 0.40f
+                val midY = h * 0.50f
+                val amp = h * 0.42f
                 val stepX = w / (wave.size - 1)
-                val path = Path()
-                for (i in wave.indices) {
+                strokePath.reset()
+                fillPath.reset()
+
+                var prevX = 0f
+                var prevY = midY
+                strokePath.moveTo(prevX, prevY)
+                fillPath.moveTo(prevX, h)
+                fillPath.lineTo(prevX, prevY)
+
+                val denom = (wave.size - 1).toDouble()
+                for (i in 1 until wave.size) {
                     val x = i * stepX
-                    val y = (midY - wave[i].coerceIn(-1f, 1f) * amp).coerceIn(2f, h - 2f)
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    val taper = sin(PI * i / denom).toFloat().pow(0.45f)
+                    val sample = (wave[i].coerceIn(-1f, 1f) * taper)
+                    val y = (midY - sample * amp).coerceIn(2f, h - 2f)
+                    val ctrlX = (prevX + x) * 0.5f
+                    strokePath.cubicTo(ctrlX, prevY, ctrlX, y, x, y)
+                    fillPath.cubicTo(ctrlX, prevY, ctrlX, y, x, y)
+                    prevX = x
+                    prevY = y
                 }
+                fillPath.lineTo(w, h)
+                fillPath.close()
 
                 drawPath(
-                    path = path,
-                    color = WatchDogsTokens.CtOsCyan.copy(alpha = 0.35f),
-                    style = Stroke(width = 4.dp.toPx()),
+                    path = fillPath,
+                    brush = waveFillBrush,
                 )
                 drawPath(
-                    path = path,
+                    path = strokePath,
+                    color = WatchDogsTokens.CtOsCyan.copy(alpha = 0.35f),
+                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+                )
+                drawPath(
+                    path = strokePath,
                     color = WatchDogsTokens.DedSecMint,
-                    style = Stroke(width = 1.6.dp.toPx()),
+                    style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
 
