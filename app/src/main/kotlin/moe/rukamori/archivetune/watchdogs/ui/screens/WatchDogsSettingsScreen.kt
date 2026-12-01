@@ -1,14 +1,17 @@
 package moe.rukamori.archivetune.watchdogs.ui.screens
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -61,7 +68,7 @@ import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import java.util.Locale
 
 data class SettingsSummaryMetrics(
-    val accountName: String = "ArchiveTune User",
+    val accountName: String = "Roci Music User",
     val accountBadge: String = "READY",
     val accountServicesLine: String = "YT • SPOTIFY • LAST.FM",
     val audioQualityLabel: String = "32-BIT HQ",
@@ -107,14 +114,11 @@ val WatchDogsSettingsDirectoryModules: List<SettingsModuleRoute> = listOf(
     SettingsModuleRoute("stats", "LOGS", "Listening Stats", "stats"),
     SettingsModuleRoute("hidden_playlists", "FILTER", "Hidden Playlists", "settings/hidden_playlists"),
     SettingsModuleRoute("palette_picker", "COLOR", "Palette Picker", "settings/appearance/palette_picker"),
-    SettingsModuleRoute("icon", "BRAND", "App Icon", "settings/appearance/icon"),
     SettingsModuleRoute("lyrics_anim", "MOTION", "Lyrics Animations", "settings/appearance/lyrics_animations"),
     SettingsModuleRoute("aod", "AOD", "AOD Display", "settings/appearance/aod_customized"),
     SettingsModuleRoute("logcat", "TRACE", "Live Logcat", "settings/logcat", accentIsCyan = false),
     SettingsModuleRoute("misc", "DEV", "Developer & Misc", "settings/misc"),
-    SettingsModuleRoute("changelog", "NOTES", "Changelog", "settings/changelog"),
     SettingsModuleRoute("about", "INFO", "About & Build", "settings/about"),
-    SettingsModuleRoute("update", "OTA", "App Updates", "settings/update", accentIsCyan = false),
 )
 
 fun buildSettingsSummaryMetrics(
@@ -136,7 +140,7 @@ fun buildSettingsSummaryMetrics(
     versionName: String = BuildConfig.VERSION_NAME,
     leakCanaryEnabled: Boolean = false,
 ): SettingsSummaryMetrics {
-    val cleanAccount = accountName?.trim()?.takeIf { it.isNotEmpty() } ?: "ArchiveTune User"
+    val cleanAccount = accountName?.trim()?.takeIf { it.isNotEmpty() } ?: "Roci Music User"
     val synced = hasInnerTubeCookie || hasSpotifyAccount
     val qualityLabel = when (audioQualityRaw?.uppercase(Locale.US)) {
         "HIGH" -> "HIGH HQ"
@@ -245,10 +249,10 @@ fun WatchDogsSettingsScreen(
         ),
     )
 
-    val directoryRows = remember {
-        WatchDogsSettingsDirectoryModules.filter { mod ->
-            mod.route != "settings/update" || BuildConfig.UPDATER_AVAILABLE
-        }.chunked(2)
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val directoryCols = if (isLandscape) 3 else 2
+    val directoryRows = remember(directoryCols) {
+        WatchDogsSettingsDirectoryModules.chunked(directoryCols)
     }
 
     Column(
@@ -317,11 +321,11 @@ fun WatchDogsSettingsScreen(
                     .background(WatchDogsTokens.DarkInk),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "✓",
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Black,
-                    color = WatchDogsTokens.DedSecMint,
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = WatchDogsTokens.DedSecMint,
+                    modifier = Modifier.size(10.dp),
                 )
             }
             Text(
@@ -368,13 +372,16 @@ fun WatchDogsSettingsScreen(
             // Row 1: Account (2 cols) + Display (1 col) + Audio (1 col)
             item(key = "bento_row_1") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Column(
                         modifier = Modifier
                             .weight(2f)
-                            .height(76.dp)
+                            .fillMaxHeight()
+                            .defaultMinSize(minHeight = 76.dp)
                             .background(WatchDogsTokens.PanelFill)
                             .border(2.dp, WatchDogsTokens.HudWhite)
                             .clickable { onNavigateRoute("settings/account") }
@@ -430,7 +437,8 @@ fun WatchDogsSettingsScreen(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .height(76.dp)
+                            .fillMaxHeight()
+                            .defaultMinSize(minHeight = 76.dp)
                             .background(WatchDogsTokens.PanelElevatedFill)
                             .border(1.dp, WatchDogsTokens.CtOsCyan.copy(alpha = 0.7f))
                             .clickable { onNavigateRoute("settings/appearance") }
@@ -473,7 +481,8 @@ fun WatchDogsSettingsScreen(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .height(76.dp)
+                            .fillMaxHeight()
+                            .defaultMinSize(minHeight = 76.dp)
                             .background(WatchDogsTokens.PanelElevatedFill)
                             .border(1.dp, WatchDogsTokens.BorderStroke)
                             .clickable { onNavigateRoute("settings/player") }
@@ -519,13 +528,16 @@ fun WatchDogsSettingsScreen(
             // Row 2: Fade (1 col) + Music Together (2 cols) + Lyrics (1 col)
             item(key = "bento_row_2") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .height(72.dp)
+                            .fillMaxHeight()
+                            .defaultMinSize(minHeight = 72.dp)
                             .background(WatchDogsTokens.PanelFill)
                             .border(1.dp, WatchDogsTokens.BorderStroke)
                             .clickable { onNavigateRoute("settings/player") }
@@ -560,7 +572,8 @@ fun WatchDogsSettingsScreen(
                     Column(
                         modifier = Modifier
                             .weight(2f)
-                            .height(72.dp)
+                            .fillMaxHeight()
+                            .defaultMinSize(minHeight = 72.dp)
                             .background(WatchDogsTokens.PanelElevatedFill)
                             .border(2.dp, WatchDogsTokens.CtOsCyan)
                             .testTag("settings_together_tile")
@@ -632,7 +645,8 @@ fun WatchDogsSettingsScreen(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .height(72.dp)
+                            .fillMaxHeight()
+                            .defaultMinSize(minHeight = 72.dp)
                             .background(WatchDogsTokens.PanelFill)
                             .border(1.dp, WatchDogsTokens.BorderStroke)
                             .clickable { onNavigateRoute("settings/lyrics") }
@@ -671,7 +685,9 @@ fun WatchDogsSettingsScreen(
             // Row 3: Discord + Content + Storage + Local
             item(key = "bento_row_3") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     SettingsCompactTile(
@@ -680,7 +696,9 @@ fun WatchDogsSettingsScreen(
                         status = metrics.discordStatusLabel,
                         statusColor = if (metrics.discordLinked) WatchDogsTokens.DedSecMint else WatchDogsTokens.OnSurfaceMuted,
                         onClick = { onNavigateRoute("settings/discord") },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                     )
                     SettingsCompactTile(
                         tag = "CONTENT",
@@ -688,7 +706,9 @@ fun WatchDogsSettingsScreen(
                         status = metrics.contentRegionLabel,
                         statusColor = WatchDogsTokens.OnSurfaceMuted,
                         onClick = { onNavigateRoute("settings/content") },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                     )
                     SettingsCompactTile(
                         tag = "STORAGE",
@@ -696,7 +716,9 @@ fun WatchDogsSettingsScreen(
                         status = metrics.storageCacheLabel,
                         statusColor = WatchDogsTokens.CtOsCyan,
                         onClick = { onNavigateRoute("settings/storage") },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                     )
                     SettingsCompactTile(
                         tag = "LOCAL",
@@ -704,7 +726,9 @@ fun WatchDogsSettingsScreen(
                         status = metrics.localScanLabel,
                         statusColor = WatchDogsTokens.DedSecMint,
                         onClick = onOpenLocalScan,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                     )
                 }
             }
@@ -712,13 +736,16 @@ fun WatchDogsSettingsScreen(
             // Row 4: Backup & Logcat (2 cols) + Build (2 cols, white)
             item(key = "bento_row_4") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Row(
                         modifier = Modifier
                             .weight(2f)
-                            .height(56.dp)
+                            .fillMaxHeight()
+                            .defaultMinSize(minHeight = 56.dp)
                             .background(WatchDogsTokens.PanelFill)
                             .border(1.dp, WatchDogsTokens.BorderStroke)
                             .clickable { onNavigateRoute("settings/backup_restore") }
@@ -737,9 +764,9 @@ fun WatchDogsSettingsScreen(
                                 text = "Export DB / Logs",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Black,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 color = WatchDogsTokens.HudWhite,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -755,12 +782,13 @@ fun WatchDogsSettingsScreen(
                     Row(
                         modifier = Modifier
                             .weight(2f)
-                            .height(56.dp)
+                            .fillMaxHeight()
+                            .defaultMinSize(minHeight = 56.dp)
                             .background(WatchDogsTokens.HudWhite)
                             .border(1.dp, WatchDogsTokens.HudWhite)
                             .clickable { onNavigateRoute("settings/about") }
                             .padding(8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -775,16 +803,17 @@ fun WatchDogsSettingsScreen(
                                 text = "About & Updates",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Black,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
+                                lineHeight = 13.sp,
                                 color = WatchDogsTokens.DarkInk,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Box(
                             modifier = Modifier
                                 .background(WatchDogsTokens.DarkInk)
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                .padding(horizontal = 5.dp, vertical = 2.dp),
                         ) {
                             Text(
                                 text = metrics.versionBadge,
@@ -925,7 +954,7 @@ fun WatchDogsSettingsScreen(
                             )
                         }
                     }
-                    if (pair.size == 1) {
+                    repeat(directoryCols - pair.size) {
                         Box(modifier = Modifier.weight(1f))
                     }
                 }
@@ -970,12 +999,12 @@ private fun SettingsCompactTile(
 ) {
     Column(
         modifier = modifier
-            .height(66.dp)
+            .defaultMinSize(minHeight = 66.dp)
             .background(WatchDogsTokens.PanelFill)
             .border(1.dp, WatchDogsTokens.BorderStroke)
             .clickable(onClick = onClick)
             .padding(6.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(
             text = tag,

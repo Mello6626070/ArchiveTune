@@ -85,7 +85,7 @@ private fun SpectrumOverlayCanvas(
     ) {
         val w = size.width
         val h = size.height
-        if (w <= 0f || h <= 0f) return@Canvas
+        if (w <= 4f || h <= 4f) return@Canvas
 
         val frame = frameProvider()
 
@@ -165,7 +165,7 @@ private fun SpectrumOverlayCanvas(
                     val x = i * stepX
                     val taper = sin(PI * i / denom).toFloat().pow(0.45f)
                     val sample = (wave[i].coerceIn(-1f, 1f) * taper)
-                    val y = (midY - sample * amp).coerceIn(2f, h - 2f)
+                    val y = (midY - sample * amp).coerceIn(2f, (h - 2f).coerceAtLeast(2f))
                     val ctrlX = (prevX + x) * 0.5f
                     strokePath.cubicTo(ctrlX, prevY, ctrlX, y, x, y)
                     fillPath.cubicTo(ctrlX, prevY, ctrlX, y, x, y)

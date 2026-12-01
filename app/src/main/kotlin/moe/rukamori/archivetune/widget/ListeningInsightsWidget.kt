@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -64,72 +65,119 @@ private fun ListeningInsightsContent(context: Context) {
 
     WidgetTheme(playback.dominantColor) { palette ->
         Column(
-            modifier = GlanceModifier.fillMaxSize().background(palette.surface)
-                .cornerRadius(20.dp).clickable(openArchiveTuneAction(context)).padding(12.dp),
+            modifier =
+                GlanceModifier
+                    .fillMaxSize()
+                    .background(ImageProvider(R.drawable.widget_watchdogs_panel_bg))
+                    .cornerRadius(2.dp)
+                    .clickable(openArchiveTuneAction(context)),
         ) {
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = context.getString(R.string.widget_insights_title),
-                    modifier = GlanceModifier.defaultWeight(),
-                    style = TextStyle(color = palette.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                )
+            WidgetHudHeaderStrip(
+                label = "ARCHIVE // LISTENING TELEMETRY",
+                statusTag = if (playback.isPlaying) "[ACTIVE]" else "[SYNC]",
+                palette = palette,
+                accentMint = true,
+            )
+            Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(10.dp)) {
                 if (playback.isAvailable && size.width >= 260.dp) {
-                    Spacer(GlanceModifier.width(8.dp))
-                    WidgetPlayPauseButton(playback, palette, context, cornerRadius = 12.dp)
-                }
-            }
-            Spacer(GlanceModifier.height(12.dp))
-            LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                item(itemId = 1L) {
-                    if (wide) {
-                        Row(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                            Text(
-                                text = insights.listeningTime,
-                                modifier = GlanceModifier.defaultWeight(),
-                                style = TextStyle(color = palette.primary, fontSize = 22.sp, fontWeight = FontWeight.Bold),
-                                maxLines = 2,
-                            )
-                            Spacer(GlanceModifier.width(16.dp))
-                            Text(
-                                text = insights.totalPlays,
-                                modifier = GlanceModifier.defaultWeight(),
-                                style = TextStyle(color = palette.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold),
-                                maxLines = 2,
-                            )
-                        }
-                    } else {
-                        Column(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                            Text(
-                                text = insights.listeningTime,
-                                style = TextStyle(color = palette.primary, fontSize = 22.sp, fontWeight = FontWeight.Bold),
-                                maxLines = 2,
-                            )
-                            Spacer(GlanceModifier.height(4.dp))
-                            Text(
-                                text = insights.totalPlays,
-                                style = TextStyle(color = palette.onSurfaceVariant, fontSize = 14.sp),
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-                insights.topSongSummary?.let { summary ->
-                    item(itemId = 2L) {
+                    Row(
+                        modifier = GlanceModifier.fillMaxWidth().padding(bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            text = summary,
-                            modifier = GlanceModifier.fillMaxWidth().padding(bottom = 12.dp),
-                            style = TextStyle(color = palette.onSurfaceVariant, fontSize = 12.sp),
-                            maxLines = 2,
+                            text = playback.title,
+                            modifier = GlanceModifier.defaultWeight(),
+                            style = TextStyle(color = palette.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
                         )
+                        Spacer(GlanceModifier.width(8.dp))
+                        WidgetPlayPauseButton(playback, palette, context, cornerRadius = 2.dp, useMintAccent = true)
                     }
                 }
-                item(itemId = 3L) { InsightSection(insights.recentSongs, palette, context) }
-                item(itemId = 4L) { InsightSection(insights.genres, palette, context) }
-                item(itemId = 5L) { InsightSection(insights.recommendations, palette, context) }
+                LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+                    item(itemId = 1L) {
+                        if (wide) {
+                            Row(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                                Column(
+                                    modifier =
+                                        GlanceModifier
+                                            .defaultWeight()
+                                            .background(palette.primaryContainer)
+                                            .padding(8.dp),
+                                ) {
+                                    Text(
+                                        text = "TIME",
+                                        style = TextStyle(color = palette.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                    )
+                                    Text(
+                                        text = insights.listeningTime,
+                                        style = TextStyle(color = palette.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                                        maxLines = 2,
+                                    )
+                                }
+                                Spacer(GlanceModifier.width(8.dp))
+                                Column(
+                                    modifier =
+                                        GlanceModifier
+                                            .defaultWeight()
+                                            .background(palette.primaryContainer)
+                                            .padding(8.dp),
+                                ) {
+                                    Text(
+                                        text = "PLAYS",
+                                        style = TextStyle(color = palette.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                    )
+                                    Text(
+                                        text = insights.totalPlays,
+                                        style = TextStyle(color = palette.secondary, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                                        maxLines = 2,
+                                    )
+                                }
+                            }
+                        } else {
+                            Column(
+                                modifier =
+                                    GlanceModifier
+                                        .fillMaxWidth()
+                                        .background(palette.primaryContainer)
+                                        .padding(8.dp),
+                            ) {
+                                Text(
+                                    text = insights.listeningTime,
+                                    style = TextStyle(color = palette.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                                    maxLines = 2,
+                                )
+                                Spacer(GlanceModifier.height(2.dp))
+                                Text(
+                                    text = insights.totalPlays,
+                                    style = TextStyle(color = palette.secondary, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                )
+                            }
+                            Spacer(GlanceModifier.height(8.dp))
+                        }
+                    }
+                    insights.topSongSummary?.let { summary ->
+                        item(itemId = 2L) {
+                            Text(
+                                text = summary,
+                                modifier =
+                                    GlanceModifier
+                                        .fillMaxWidth()
+                                        .background(palette.artworkFallback)
+                                        .padding(8.dp),
+                                style = TextStyle(color = palette.onSurface, fontSize = 12.sp),
+                                maxLines = 2,
+                            )
+                            Spacer(GlanceModifier.height(8.dp))
+                        }
+                    }
+                    item(itemId = 3L) { InsightSection(insights.recentSongs, palette, context) }
+                    item(itemId = 4L) { InsightSection(insights.genres, palette, context) }
+                    item(itemId = 5L) { InsightSection(insights.recommendations, palette, context) }
+                }
             }
         }
     }
@@ -141,28 +189,35 @@ private fun InsightSection(
     palette: WidgetPalette,
     context: Context,
 ) {
-    Column(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 16.dp)) {
+    Column(
+        modifier =
+            GlanceModifier
+                .fillMaxWidth()
+                .background(palette.artworkFallback)
+                .padding(8.dp),
+    ) {
         Text(
-            text = context.getString(section.title),
-            style = TextStyle(color = palette.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            text = "[${context.getString(section.title).uppercase()}]",
+            style = TextStyle(color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold),
             maxLines = 1,
         )
-        Spacer(GlanceModifier.height(6.dp))
+        Spacer(GlanceModifier.height(4.dp))
         if (section.lines.isEmpty()) {
             Text(
                 text = context.getString(section.emptyMessage),
-                style = TextStyle(color = palette.onSurfaceVariant, fontSize = 12.sp),
+                style = TextStyle(color = palette.onSurfaceVariant, fontSize = 11.sp),
                 maxLines = 2,
             )
         } else {
             section.lines.forEach { line ->
                 Text(
                     text = line,
-                    modifier = GlanceModifier.fillMaxWidth().padding(vertical = 4.dp),
-                    style = TextStyle(color = palette.onSurfaceVariant, fontSize = 14.sp),
+                    modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp),
+                    style = TextStyle(color = palette.onSurface, fontSize = 12.sp),
                     maxLines = 2,
                 )
             }
         }
     }
+    Spacer(GlanceModifier.height(8.dp))
 }

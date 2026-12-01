@@ -1,5 +1,6 @@
 package moe.rukamori.archivetune.watchdogs.ui.screens
 
+import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -365,255 +368,11 @@ fun ProfilerPlayerScreen(
             }
 
             ProfilerDrawerMode.NONE -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (!bottomFirst) {
-                        errorBannerBlock()
-                    }
+                val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-                    // Cyan NOW PLAYING Header Bar
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(24.dp)
-                            .background(WatchDogsTokens.CtOsCyan)
-                            .padding(horizontal = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "NOW PLAYING",
-                            fontFamily = BarlowCondensedFontFamily,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 12.sp,
-                            letterSpacing = 0.8.sp,
-                            color = WatchDogsTokens.DarkInk,
-                        )
-                        Text(
-                            text = String.format(Locale.US, "%02d / %02d", queuePos, queueCount),
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = WatchDogsTokens.DarkInk,
-                        )
-                    }
-
-                    // 292.dp White Polaroid Card with Unobstructed 1:1 Cover Art
-                    BoxWithConstraints(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val targetCardWidth = min(292.dp, maxWidth)
-                        val titleAndActionsReserve = 128.dp
-                        val maxArtSide = (maxHeight - titleAndActionsReserve).coerceAtLeast(96.dp)
-                        val artSide = min(targetCardWidth - 20.dp, maxArtSide)
-                        val cardWidth = min(292.dp, artSide + 20.dp)
-
-                        Column(
-                            modifier = Modifier
-                                .width(cardWidth)
-                                .testTag("profiler_music_card")
-                                .background(WatchDogsTokens.HudWhite)
-                                .padding(10.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(artSide)
-                                    .testTag("profiler_cover_art")
-                                    .pointerInput(onPreviousTrack, onNextTrack) {
-                                        var totalDx = 0f
-                                        detectHorizontalDragGestures(
-                                            onDragStart = { totalDx = 0f },
-                                            onHorizontalDrag = { change, dragAmount ->
-                                                totalDx += dragAmount
-                                                change.consume()
-                                            },
-                                            onDragEnd = {
-                                                if (totalDx <= -swipeSkipThresholdPx) {
-                                                    onNextTrack()
-                                                } else if (totalDx >= swipeSkipThresholdPx) {
-                                                    onPreviousTrack()
-                                                }
-                                                totalDx = 0f
-                                            },
-                                            onDragCancel = { totalDx = 0f },
-                                        )
-                                    }
-                                    .background(
-                                        Brush.linearGradient(
-                                            colors = listOf(
-                                                Color(0xFF52433A),
-                                                Color(0xFF2C2826),
-                                                WatchDogsTokens.SlateCanvas,
-                                            ),
-                                        ),
-                                    ),
-                            ) {
-                                WatchDogsDiamondFallback(modifier = Modifier.fillMaxSize())
-
-                                if (track != null) {
-                                    TrackCoverImage(
-                                        track = track,
-                                        contentDescription = track.album,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 2.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Text(
-                                    text = track?.title ?: "No Track Playing",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 14.sp,
-                                    lineHeight = 18.sp,
-                                    color = WatchDogsTokens.DarkInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = track?.artist ?: "Select a track from Hub or Discover",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
-                                    color = WatchDogsTokens.MutedLightText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (track != null) {
-                                    Text(
-                                        text = track.album,
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 10.sp,
-                                        lineHeight = 13.sp,
-                                        color = Color(0xFF64748B),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-
-                            // 5 Minimal Action Icons Inside White Card
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 40.dp)
-                                        .testTag("player_action_wave")
-                                        .clickable(onClick = onCycleSpectrumMode),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.GraphicEq,
-                                        contentDescription = PlayerCardIconAction.WAVE_TOGGLE.label,
-                                        tint = if (spectrumLabel != "OFF") {
-                                            WatchDogsTokens.CtOsCyan
-                                        } else {
-                                            WatchDogsTokens.MutedLightText
-                                        },
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 40.dp)
-                                        .testTag("player_action_eq")
-                                        .clickable { onOpenDrawer(ProfilerDrawerMode.EQUALIZER) },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Tune,
-                                        contentDescription = PlayerCardIconAction.EQUALIZER.label,
-                                        tint = if (eqSummaryLabel != "DSP OFF") {
-                                            WatchDogsTokens.DedSecMintDarkText
-                                        } else {
-                                            WatchDogsTokens.DarkInk
-                                        },
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 40.dp)
-                                        .testTag("player_action_queue")
-                                        .clickable { onOpenDrawer(ProfilerDrawerMode.QUEUE) },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                                        contentDescription = PlayerCardIconAction.QUEUE.label,
-                                        tint = if (playbackState.shuffleEnabled) {
-                                            WatchDogsTokens.CtOsCyanDark
-                                        } else {
-                                            WatchDogsTokens.DarkInk
-                                        },
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 40.dp)
-                                        .testTag("player_action_favorite")
-                                        .clickable(enabled = track != null, onClick = onToggleFavorite),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = if (isCurrentFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        contentDescription = PlayerCardIconAction.FAVORITE.label,
-                                        tint = if (isCurrentFavorite) WatchDogsTokens.SignalOrange else WatchDogsTokens.DarkInk,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 40.dp)
-                                        .testTag("player_action_menu")
-                                        .clickable { onOpenDrawer(ProfilerDrawerMode.MENU) },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.MoreVert,
-                                        contentDescription = PlayerCardIconAction.MENU.label,
-                                        tint = WatchDogsTokens.DarkInk,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (bottomFirst) {
-                        errorBannerBlock()
-                    }
-
-                    // Separate Dark Smooth Wave Visualizer Box Below Card
+                val visualizerPanel: @Composable (Modifier) -> Unit = { panelModifier ->
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp)
+                        modifier = panelModifier
                             .testTag("profiler_visualizer_panel")
                             .background(WatchDogsTokens.PanelFill.copy(alpha = 0.90f))
                             .border(1.dp, WatchDogsTokens.BorderStroke)
@@ -641,13 +400,14 @@ fun ProfilerPlayerScreen(
                             )
                         }
                     }
+                }
 
-                    // Cyan Lyric Ribbon Above White Transport
+                val lyricsRibbon: @Composable () -> Unit = {
                     if (showPlayerLyrics) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minHeight = 36.dp)
+                                .defaultMinSize(minHeight = 32.dp)
                                 .testTag("player_lyrics_ribbon")
                                 .background(WatchDogsTokens.CtOsCyan)
                                 .clickable { onOpenDrawer(ProfilerDrawerMode.LYRICS) }
@@ -681,7 +441,7 @@ fun ProfilerPlayerScreen(
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .size(28.dp)
+                                        .size(26.dp)
                                         .testTag("player_lyrics_hide_button")
                                         .background(WatchDogsTokens.DarkInk.copy(alpha = 0.12f))
                                         .clickable(onClick = onTogglePlayerLyrics),
@@ -698,7 +458,374 @@ fun ProfilerPlayerScreen(
                         }
                     }
                 }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 10.dp, vertical = if (isLandscape) 4.dp else 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (!bottomFirst) {
+                        errorBannerBlock()
+                    }
+
+                    // Cyan NOW PLAYING Header Bar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(if (isLandscape) 20.dp else 24.dp)
+                            .background(WatchDogsTokens.CtOsCyan)
+                            .padding(horizontal = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "NOW PLAYING",
+                            fontFamily = BarlowCondensedFontFamily,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 12.sp,
+                            letterSpacing = 0.8.sp,
+                            color = WatchDogsTokens.DarkInk,
+                        )
+                        Text(
+                            text = String.format(Locale.US, "%02d / %02d", queuePos, queueCount),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = WatchDogsTokens.DarkInk,
+                        )
+                    }
+
+                    if (isLandscape) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BoxWithConstraints(
+                                modifier = Modifier.fillMaxHeight(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val artSide = (maxHeight - 16.dp).coerceIn(96.dp, 220.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .testTag("profiler_music_card")
+                                        .background(WatchDogsTokens.HudWhite)
+                                        .padding(8.dp),
+                                ) {
+                                    ProfilerCoverArtBox(
+                                        track = track,
+                                        swipeSkipThresholdPx = swipeSkipThresholdPx,
+                                        onPreviousTrack = onPreviousTrack,
+                                        onNextTrack = onNextTrack,
+                                        modifier = Modifier.size(artSide),
+                                    )
+                                }
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(WatchDogsTokens.HudWhite)
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    ProfilerTrackMetadata(track = track)
+                                    ProfilerActionIconsRow(
+                                        track = track,
+                                        spectrumLabel = spectrumLabel,
+                                        eqSummaryLabel = eqSummaryLabel,
+                                        shuffleEnabled = playbackState.shuffleEnabled,
+                                        isCurrentFavorite = isCurrentFavorite,
+                                        onCycleSpectrumMode = onCycleSpectrumMode,
+                                        onOpenDrawer = onOpenDrawer,
+                                        onToggleFavorite = onToggleFavorite,
+                                    )
+                                }
+
+                                if (bottomFirst) {
+                                    errorBannerBlock()
+                                }
+
+                                visualizerPanel(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(42.dp),
+                                )
+
+                                lyricsRibbon()
+                            }
+                        }
+                    } else {
+                        // 292.dp White Polaroid Card with Unobstructed 1:1 Cover Art
+                        BoxWithConstraints(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val targetCardWidth = min(292.dp, maxWidth)
+                            val titleAndActionsReserve = 128.dp
+                            val maxArtSide = (maxHeight - titleAndActionsReserve).coerceAtLeast(96.dp)
+                            val artSide = min(targetCardWidth - 20.dp, maxArtSide)
+                            val cardWidth = min(292.dp, artSide + 20.dp)
+
+                            Column(
+                                modifier = Modifier
+                                    .width(cardWidth)
+                                    .testTag("profiler_music_card")
+                                    .background(WatchDogsTokens.HudWhite)
+                                    .padding(10.dp),
+                            ) {
+                                ProfilerCoverArtBox(
+                                    track = track,
+                                    swipeSkipThresholdPx = swipeSkipThresholdPx,
+                                    onPreviousTrack = onPreviousTrack,
+                                    onNextTrack = onNextTrack,
+                                    modifier = Modifier.size(artSide),
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 2.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    ProfilerTrackMetadata(track = track)
+                                }
+
+                                ProfilerActionIconsRow(
+                                    track = track,
+                                    spectrumLabel = spectrumLabel,
+                                    eqSummaryLabel = eqSummaryLabel,
+                                    shuffleEnabled = playbackState.shuffleEnabled,
+                                    isCurrentFavorite = isCurrentFavorite,
+                                    onCycleSpectrumMode = onCycleSpectrumMode,
+                                    onOpenDrawer = onOpenDrawer,
+                                    onToggleFavorite = onToggleFavorite,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
+                            }
+                        }
+
+                        if (bottomFirst) {
+                            errorBannerBlock()
+                        }
+
+                        visualizerPanel(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(44.dp),
+                        )
+
+                        lyricsRibbon()
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun ProfilerCoverArtBox(
+    track: TrackEntity?,
+    swipeSkipThresholdPx: Float,
+    onPreviousTrack: () -> Unit,
+    onNextTrack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .testTag("profiler_cover_art")
+            .pointerInput(onPreviousTrack, onNextTrack) {
+                var totalDx = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { totalDx = 0f },
+                    onHorizontalDrag = { change, dragAmount ->
+                        totalDx += dragAmount
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        if (totalDx <= -swipeSkipThresholdPx) {
+                            onNextTrack()
+                        } else if (totalDx >= swipeSkipThresholdPx) {
+                            onPreviousTrack()
+                        }
+                        totalDx = 0f
+                    },
+                    onDragCancel = { totalDx = 0f },
+                )
+            }
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFF52433A),
+                        Color(0xFF2C2826),
+                        WatchDogsTokens.SlateCanvas,
+                    ),
+                ),
+            ),
+    ) {
+        WatchDogsDiamondFallback(modifier = Modifier.fillMaxSize())
+
+        if (track != null) {
+            TrackCoverImage(
+                track = track,
+                contentDescription = track.album,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfilerTrackMetadata(track: TrackEntity?) {
+    Text(
+        text = track?.title ?: "No Track Playing",
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Black,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
+        color = WatchDogsTokens.DarkInk,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    Text(
+        text = track?.artist ?: "Select a track from Hub or Discover",
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        color = WatchDogsTokens.MutedLightText,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    if (track != null) {
+        Text(
+            text = track.album,
+            fontFamily = InterFontFamily,
+            fontSize = 10.sp,
+            lineHeight = 13.sp,
+            color = Color(0xFF64748B),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ProfilerActionIconsRow(
+    track: TrackEntity?,
+    spectrumLabel: String,
+    eqSummaryLabel: String,
+    shuffleEnabled: Boolean,
+    isCurrentFavorite: Boolean,
+    onCycleSpectrumMode: () -> Unit,
+    onOpenDrawer: (ProfilerDrawerMode) -> Unit,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .defaultMinSize(minHeight = 36.dp)
+                .testTag("player_action_wave")
+                .clickable(onClick = onCycleSpectrumMode),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Default.GraphicEq,
+                contentDescription = PlayerCardIconAction.WAVE_TOGGLE.label,
+                tint = if (spectrumLabel != "OFF") {
+                    WatchDogsTokens.CtOsCyan
+                } else {
+                    WatchDogsTokens.MutedLightText
+                },
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .defaultMinSize(minHeight = 36.dp)
+                .testTag("player_action_eq")
+                .clickable { onOpenDrawer(ProfilerDrawerMode.EQUALIZER) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Default.Tune,
+                contentDescription = PlayerCardIconAction.EQUALIZER.label,
+                tint = if (eqSummaryLabel != "DSP OFF") {
+                    WatchDogsTokens.DedSecMintDarkText
+                } else {
+                    WatchDogsTokens.DarkInk
+                },
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .defaultMinSize(minHeight = 36.dp)
+                .testTag("player_action_queue")
+                .clickable { onOpenDrawer(ProfilerDrawerMode.QUEUE) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                contentDescription = PlayerCardIconAction.QUEUE.label,
+                tint = if (shuffleEnabled) {
+                    WatchDogsTokens.CtOsCyanDark
+                } else {
+                    WatchDogsTokens.DarkInk
+                },
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .defaultMinSize(minHeight = 36.dp)
+                .testTag("player_action_favorite")
+                .clickable(enabled = track != null, onClick = onToggleFavorite),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (isCurrentFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                contentDescription = PlayerCardIconAction.FAVORITE.label,
+                tint = if (isCurrentFavorite) WatchDogsTokens.SignalOrange else WatchDogsTokens.DarkInk,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .defaultMinSize(minHeight = 36.dp)
+                .testTag("player_action_menu")
+                .clickable { onOpenDrawer(ProfilerDrawerMode.MENU) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = PlayerCardIconAction.MENU.label,
+                tint = WatchDogsTokens.DarkInk,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -975,13 +1102,9 @@ private fun PlayerActionMenuCardItem(
 }
 
 @Composable
-internal fun WatchDogsDiamondFallback(
-    modifier: Modifier = Modifier,
-    diamondSize: androidx.compose.ui.unit.Dp = 110.dp,
-    iconSize: androidx.compose.ui.unit.Dp = 34.dp,
-) {
+private fun WatchDogsDiamondFallback(modifier: Modifier = Modifier) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(diamondSize)) {
+        Canvas(modifier = Modifier.size(110.dp)) {
             val cx = size.width / 2f
             val cy = size.height / 2f
             val r = size.minDimension * 0.42f
@@ -1020,7 +1143,7 @@ internal fun WatchDogsDiamondFallback(
             imageVector = Icons.Default.MusicNote,
             contentDescription = null,
             tint = WatchDogsTokens.HudWhite,
-            modifier = Modifier.size(iconSize),
+            modifier = Modifier.size(34.dp),
         )
     }
 }

@@ -1,5 +1,6 @@
 package moe.rukamori.archivetune.watchdogs.ui.components
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -227,10 +229,90 @@ private fun MusicOnDemandTopBar(
     trackCount: Int,
     onOpenSettings: (() -> Unit)?,
 ) {
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     val readyText = when {
         currentTrackTitle != null -> "Audio Stream READY! • $currentTrackTitle"
         activeDestination == WatchDogsDestination.DISCOVER -> "Audio Engine READY! • YouTube Mixes Synced"
         else -> "Audio Engine READY! • $trackCount Local + YT Stream"
+    }
+
+    if (isLandscape) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(30.dp)
+                .background(WatchDogsTokens.PanelFill)
+                .border(width = 1.dp, color = WatchDogsTokens.BorderStroke)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (onOpenSettings != null) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .testTag("os_settings_button")
+                        .clickable(onClick = onOpenSettings),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "Settings",
+                        tint = MutedSlateLabel,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+            Text(
+                text = "MUSIC ON DEMAND",
+                fontFamily = BarlowCondensedFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 12.sp,
+                letterSpacing = 1.0.sp,
+                color = WatchDogsTokens.HudWhite,
+            )
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(20.dp)
+                    .background(WatchDogsTokens.DedSecMint)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = WatchDogsTokens.DedSecMintDarkText,
+                    modifier = Modifier.size(12.dp),
+                )
+                Text(
+                    text = readyText,
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    color = WatchDogsTokens.DedSecMintDarkText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(WatchDogsTokens.CtOsCyan),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Star,
+                    contentDescription = null,
+                    tint = WatchDogsTokens.DarkInk,
+                    modifier = Modifier.size(10.dp),
+                )
+            }
+        }
+        return
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -327,11 +409,15 @@ fun WatchDogsNavTabStrip(
     currentTrack: TrackEntity? = null,
     fallbackAlbumUrl: String? = null,
 ) {
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val stripHeight = if (isLandscape) 36.dp else 50.dp
+    val tabTouchMinHeight = if (isLandscape) 32.dp else 40.dp
+    val tabVisualHeight = if (isLandscape) 26.dp else 30.dp
     val hasArtwork = currentTrack != null || !fallbackAlbumUrl.isNullOrBlank()
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(stripHeight)
             .clipToBounds()
             .background(WatchDogsTokens.NavStripFill),
     ) {
@@ -374,7 +460,7 @@ fun WatchDogsNavTabStrip(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 40.dp)
+                        .defaultMinSize(minHeight = tabTouchMinHeight)
                         .testTag("nav_tab_${destination.name}")
                         .clickable { onSelectDestination(destination) }
                         .padding(vertical = 2.dp),
@@ -383,7 +469,7 @@ fun WatchDogsNavTabStrip(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(30.dp)
+                            .height(tabVisualHeight)
                             .background(tabBackground)
                             .border(
                                 width = 1.dp,
@@ -504,6 +590,93 @@ private fun WhiteTransportScrubberBar(
     onCycleRepeat: () -> Unit,
     onSeekToFraction: (Float) -> Unit,
 ) {
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    if (isLandscape) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(WatchDogsTokens.HudWhite)
+                .navigationBarsPadding(),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(ScrubberTrackGray),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                IconButton(onClick = onPrevious, modifier = Modifier.size(34.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.SkipPrevious,
+                        contentDescription = "Previous",
+                        tint = WatchDogsTokens.DarkInk,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(WatchDogsTokens.HudWhite)
+                        .border(2.dp, WatchDogsTokens.CtOsCyan, CircleShape)
+                        .testTag("transport_play_pause")
+                        .clickable(onClick = onPlayPause),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (transport.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = if (transport.isPlaying) "Pause" else "Play",
+                        tint = WatchDogsTokens.DarkInk,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                IconButton(onClick = onNext, modifier = Modifier.size(34.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.SkipNext,
+                        contentDescription = "Next",
+                        tint = WatchDogsTokens.DarkInk,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                WatchDogsSeekBarRow(
+                    positionMs = transport.positionMs,
+                    durationMs = transport.durationMs,
+                    onSeekToFraction = onSeekToFraction,
+                    trackColor = ScrubberTrackGray,
+                    elapsedColor = WatchDogsTokens.CtOsCyan,
+                    durationColor = WatchDogsTokens.CtOsCyan,
+                    scrubberTestTag = "transport_scrubber",
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onToggleShuffle, modifier = Modifier.size(34.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.Shuffle,
+                        contentDescription = "Shuffle",
+                        tint = if (transport.shuffleEnabled) WatchDogsTokens.CtOsCyanDark else WatchDogsTokens.MutedSlateText,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                IconButton(onClick = onCycleRepeat, modifier = Modifier.size(34.dp)) {
+                    Icon(
+                        imageVector = if (transport.repeatMode == 2) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                        contentDescription = "Repeat",
+                        tint = if (transport.repeatMode > 0) WatchDogsTokens.CtOsCyanDark else WatchDogsTokens.MutedSlateText,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()

@@ -4,8 +4,8 @@
 
 **Blocked by:** 01: Navigation model, bottom-first WatchDogsOsScaffold, and WatchDogsBridgeViewModel
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `GridBrowserScreen(bottomFirst = true)` docks `DrillDownHeader`, collapsible `BrowserSearchBar` (with `LOCAL / ONLINE` toggle), and `BrowserCategoryStrip` + `SEARCH / SCAN` (`>= 44.dp` targets) at the bottom
-- [ ] `TwoColumnCardGrid` and `TrackDenseList` bottom-align short results when `bottomFirst = true`, invert active tiles to `#FFFFFF`, and open ArchiveTune's `SongMenu` from row `...` buttons
-- [ ] `PlaylistsPanel(bottomFirst = true)` docks `+ NEW PLAYLIST`, `IMPORT M3U8`, inline playlist creator, and selected playlist controls (`BACK`, `EXPORT M3U8`, `DELETE`) at the bottom with `>= 44.dp` targets
+- [x] `GridBrowserScreen(bottomFirst = true)` docks `DrillDownHeader`, collapsible `BrowserSearchBar` (with `LOCAL / ONLINE` toggle), and `BrowserCategoryStrip` + `SEARCH / SCAN` (`>= 44.dp` targets) at the bottom
+- [x] `TwoColumnCardGrid` and `TrackDenseList` bottom-align short results when `bottomFirst = true`, invert active tiles to `#FFFFFF`, and open ArchiveTune's `SongMenu` from row `...` buttons
+- [x] `PlaylistsPanel(bottomFirst = true)` docks `+ NEW PLAYLIST`, `IMPORT M3U8`, inline playlist creator, and selected playlist controls (`BACK`, `EXPORT M3U8`, `DELETE`) at the bottom with `>= 44.dp` targets

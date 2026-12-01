@@ -115,9 +115,9 @@ fun CtOsTopStatusStrip(
 
     val statusText =
         when {
-            isPlaying && !trackTitle.isNullOrBlank() -> "CTOS // ${trackTitle.uppercase(Locale.US)}"
+            isPlaying && !trackTitle.isNullOrBlank() -> "AUDIO // ${trackTitle.uppercase(Locale.US)}"
             hasActiveTrack && !trackTitle.isNullOrBlank() -> "PAUSED // ${trackTitle.uppercase(Locale.US)}"
-            else -> "CTOS AUDIO // STANDBY"
+            else -> "ARCHIVETUNE AUDIO // STANDBY"
         }
 
     Box(

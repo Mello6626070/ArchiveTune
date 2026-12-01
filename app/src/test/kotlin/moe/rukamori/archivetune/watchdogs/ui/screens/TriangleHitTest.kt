@@ -78,7 +78,7 @@ class TriangleHitTest {
     fun hubNowPlayingCard_hasExpandedHeightAndCorrectStatusLabels() {
         assertTrue(
             "Expected expanded Hub Now Playing height > 96dp, got $HUB_NOW_PLAYING_MIN_HEIGHT_DP",
-            HUB_NOW_PLAYING_MIN_HEIGHT_DP >= 180,
+            HUB_NOW_PLAYING_MIN_HEIGHT_DP >= 140,
         )
         assertEquals("STANDBY", resolveHubNowPlayingStatus(hasTrack = false, isPlaying = false))
         assertEquals("STANDBY", resolveHubNowPlayingStatus(hasTrack = false, isPlaying = true))

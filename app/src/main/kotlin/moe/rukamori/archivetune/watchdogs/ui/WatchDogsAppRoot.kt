@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -86,8 +87,11 @@ import moe.rukamori.archivetune.constants.TranslatorTargetLangKey
 import moe.rukamori.archivetune.db.entities.LyricsEntity
 import moe.rukamori.archivetune.extensions.metadata
 import moe.rukamori.archivetune.extensions.toMediaItem
+import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.lyrics.LyricsSyncType
+import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.models.toMediaMetadata
+import moe.rukamori.archivetune.ui.player.AodPlayerScreen
 import moe.rukamori.archivetune.playback.ExoDownloadService
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.YouTubeAlbumRadio
@@ -145,6 +149,7 @@ import moe.rukamori.archivetune.watchdogs.ui.screens.StoragePermissionCard
 import moe.rukamori.archivetune.watchdogs.ui.screens.TriangleHubScreen
 import moe.rukamori.archivetune.watchdogs.ui.screens.WatchDogsMusicTogetherScreen
 import moe.rukamori.archivetune.watchdogs.ui.screens.WatchDogsSettingsScreen
+import moe.rukamori.archivetune.watchdogs.ui.screens.buildMoodGenreBrowseRoute
 import moe.rukamori.archivetune.watchdogs.ui.screens.buildPlayerActionMenuModels
 import moe.rukamori.archivetune.watchdogs.ui.screens.cyclePitchSemitones
 import moe.rukamori.archivetune.watchdogs.ui.screens.cycleSleepTimerMinutes
@@ -174,7 +179,7 @@ fun WatchDogsAppRoot(
     val scope = rememberCoroutineScope()
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isDualPane = maxWidth >= 600.dp
+        val isDualPane = maxWidth >= 600.dp && maxHeight >= 500.dp
         val compactBottomFirst = !isDualPane
 
         val navStateSaver = remember {
@@ -291,12 +296,19 @@ fun WatchDogsAppRoot(
         }
 
         LaunchedEffect(destination, browserCategory) {
-            if (destination == WatchDogsDestination.DISCOVER || browserCategory == BrowserCategory.YT_FEED) {
+            if (destination == WatchDogsDestination.DISCOVER) {
+                bridgeViewModel.loadDiscoverFeeds()
+            } else if (browserCategory == BrowserCategory.YT_FEED) {
                 bridgeViewModel.loadYtHomeFeed()
             }
             if (destination == WatchDogsDestination.SEARCH) {
                 isSearchExpanded = true
+                bridgeViewModel.loadSearchDiscovery()
             }
+        }
+
+        LaunchedEffect(searchQuery, searchScope) {
+            bridgeViewModel.updateQuerySuggestions(searchQuery, searchScope)
         }
 
         LaunchedEffect(searchQuery, searchScope, searchResultCategory) {
@@ -346,6 +358,15 @@ fun WatchDogsAppRoot(
         val visualizerFrameFlow = remember(playerConnection) {
             playerConnection?.visualizerFrame ?: MutableStateFlow(VisualizerFrame.Empty)
         }
+        val aodModeEnabled by remember(playerConnection) {
+            playerConnection?.aodModeEnabled ?: MutableStateFlow(false)
+        }.collectAsStateWithLifecycle()
+        val canSkipPrevious by remember(playerConnection) {
+            playerConnection?.canSkipPrevious ?: MutableStateFlow(true)
+        }.collectAsStateWithLifecycle()
+        val canSkipNext by remember(playerConnection) {
+            playerConnection?.canSkipNext ?: MutableStateFlow(true)
+        }.collectAsStateWithLifecycle()
 
         var positionMs by remember { mutableLongStateOf(0L) }
         var durationMs by remember { mutableLongStateOf(0L) }
@@ -360,10 +381,13 @@ fun WatchDogsAppRoot(
             }
         }
 
-        val isPlayerActiveOnScreen = (destination == WatchDogsDestination.PLAYER || isDualPane) &&
-            !showSystemOverlay &&
-            drawerMode == ProfilerDrawerMode.NONE &&
-            spectrumMode != SpectrumDisplayMode.OFF
+        val isPlayerActiveOnScreen =
+            aodModeEnabled || (
+                (destination == WatchDogsDestination.PLAYER || isDualPane) &&
+                    !showSystemOverlay &&
+                    drawerMode == ProfilerDrawerMode.NONE &&
+                    spectrumMode != SpectrumDisplayMode.OFF
+                )
 
         DisposableEffect(playerConnection, isPlayerActiveOnScreen) {
             playerConnection?.setVisualizerActive(isPlayerActiveOnScreen)
@@ -380,6 +404,15 @@ fun WatchDogsAppRoot(
         val ytFeedTracks by bridgeViewModel.ytFeedTracks.collectAsStateWithLifecycle()
         val ytFeedAlbums by bridgeViewModel.ytFeedAlbums.collectAsStateWithLifecycle()
         val ytFeedPlaylists by bridgeViewModel.ytFeedPlaylists.collectAsStateWithLifecycle()
+        val quickPickTracks by bridgeViewModel.quickPickTracks.collectAsStateWithLifecycle()
+        val forYouTracks by bridgeViewModel.forYouTracks.collectAsStateWithLifecycle()
+        val chartTracks by bridgeViewModel.chartTracks.collectAsStateWithLifecycle()
+        val chartVideoTracks by bridgeViewModel.chartVideoTracks.collectAsStateWithLifecycle()
+        val newReleaseAlbums by bridgeViewModel.newReleaseAlbums.collectAsStateWithLifecycle()
+        val isDiscoverLoading by bridgeViewModel.isDiscoverLoading.collectAsStateWithLifecycle()
+        val discoverError by bridgeViewModel.discoverError.collectAsStateWithLifecycle()
+        val searchDiscoveryState by bridgeViewModel.searchDiscoveryState.collectAsStateWithLifecycle()
+        val querySuggestions by bridgeViewModel.querySuggestions.collectAsStateWithLifecycle()
         val onlineSearchBucket by bridgeViewModel.onlineSearchBucket.collectAsStateWithLifecycle()
         val isSearchingOnline by bridgeViewModel.isSearchingOnline.collectAsStateWithLifecycle()
         val searchHistoryQueries by bridgeViewModel.searchHistory.collectAsStateWithLifecycle()
@@ -1194,6 +1227,17 @@ fun WatchDogsAppRoot(
                     if (pool.isNotEmpty()) playTrackList(pool, 0)
                 },
                 onClearRecentQueries = { bridgeViewModel.clearSearchHistory() },
+                discoveryState = searchDiscoveryState,
+                querySuggestions = querySuggestions,
+                onOpenMoodGenre = { endpoint ->
+                    navController.navigate(buildMoodGenreBrowseRoute(endpoint)) { launchSingleTop = true }
+                    showSystemOverlay = true
+                },
+                onOpenNewReleases = {
+                    navController.navigate("new_release") { launchSingleTop = true }
+                    showSystemOverlay = true
+                },
+                onRetryDiscovery = { bridgeViewModel.loadSearchDiscovery(force = true) },
             )
         }
 
@@ -1250,7 +1294,7 @@ fun WatchDogsAppRoot(
                     navState = navState.navigateTo(WatchDogsDestination.LIBRARY, isDualPane)
                 }
                 HubNodeAction.DISCOVER_FEED -> {
-                    bridgeViewModel.loadYtHomeFeed()
+                    bridgeViewModel.loadDiscoverFeeds()
                     navState = navState.navigateTo(WatchDogsDestination.DISCOVER, isDualPane)
                 }
                 HubNodeAction.RECOGNIZE -> {
@@ -1305,6 +1349,22 @@ fun WatchDogsAppRoot(
                     isRecognitionMode = true
                     navState = navState.navigateTo(WatchDogsDestination.SEARCH, isDualPane)
                 },
+                quickPickTracks = quickPickTracks,
+                forYouTracks = forYouTracks,
+                chartTracks = chartTracks,
+                chartVideoTracks = chartVideoTracks,
+                newReleaseAlbums = newReleaseAlbums,
+                isDiscoverLoading = isDiscoverLoading,
+                discoverError = discoverError,
+                onOpenCharts = {
+                    navController.navigate("charts_screen") { launchSingleTop = true }
+                    showSystemOverlay = true
+                },
+                onOpenNewReleases = {
+                    navController.navigate("new_release") { launchSingleTop = true }
+                    showSystemOverlay = true
+                },
+                onRetryDiscover = { bridgeViewModel.loadDiscoverFeeds(force = true) },
             )
         }
 
@@ -1316,18 +1376,7 @@ fun WatchDogsAppRoot(
                 playlistCount = playlists.size,
                 currentTrack = currentTrack,
                 isPlaying = isPlaying,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                shuffleEnabled = shuffleEnabled,
-                repeatMode = repeatMode,
-                isCurrentFavorite = isCurrentFavorite,
                 onPlayPause = onPlayPause,
-                onPrevious = onPrevious,
-                onNext = onNext,
-                onToggleShuffle = onToggleShuffle,
-                onCycleRepeat = onCycleRepeat,
-                onSeekToFraction = onSeekToFraction,
-                onToggleFavorite = { playerConnection?.toggleLike() },
                 bottomFirst = compactBottomFirst,
                 onNodeSelected = activateHubAction,
             )
@@ -1699,6 +1748,48 @@ fun WatchDogsAppRoot(
                         ) {
                             systemOverlayContent()
                         }
+                    }
+                }
+
+                if (aodModeEnabled) {
+                    val lockscreenVisualizerFrame by visualizerFrameFlow.collectAsStateWithLifecycle()
+                    var lockscreenSliderPos by remember { mutableStateOf<Long?>(null) }
+                    val lockscreenMetadata =
+                        mediaMetadata ?: MediaMetadata(
+                            id = "",
+                            title = context.getString(R.string.no_track_playing),
+                            artists = emptyList(),
+                            duration = 0,
+                        )
+                    Box(modifier = Modifier.fillMaxSize().zIndex(100f)) {
+                        AodPlayerScreen(
+                            mediaMetadata = lockscreenMetadata,
+                            isPlaying = isPlaying,
+                            position = positionMs,
+                            duration = durationMs,
+                            sliderPosition = lockscreenSliderPos,
+                            canSkipPrevious = canSkipPrevious,
+                            canSkipNext = canSkipNext,
+                            thumbnailCornerRadius = 0f,
+                            onPlayPause = { playerConnection?.player?.togglePlayPause() },
+                            onSkipPrevious = { playerConnection?.seekToPrevious() },
+                            onSkipNext = { playerConnection?.seekToNext() },
+                            onSeek = { lockscreenSliderPos = it },
+                            onSeekFinished = {
+                                lockscreenSliderPos?.let { pos ->
+                                    playerConnection?.player?.seekTo(pos)
+                                    positionMs = pos
+                                    lockscreenSliderPos = null
+                                }
+                            },
+                            onExit = {
+                                playerConnection?.aodModeEnabled?.value = false
+                            },
+                            lyricsText = currentLyricsEntity?.lyrics,
+                            visualizerFrame = lockscreenVisualizerFrame,
+                            isLiked = currentSong?.song?.liked == true,
+                            onToggleLike = { playerConnection?.toggleLike() },
+                        )
                     }
                 }
             }

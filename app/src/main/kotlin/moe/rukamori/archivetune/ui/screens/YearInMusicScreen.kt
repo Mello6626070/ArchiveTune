@@ -115,19 +115,19 @@ import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsSubScreenHeader
 import java.text.NumberFormat
 import kotlin.coroutines.resume
 
-private val RecapBlack = Color(0xFF070707)
-private val RecapSurfaceHigh = Color(0xFF1D1D1D)
-private val RecapRed = Color(0xFFFF0033)
-private val RecapRedDeep = Color(0xFFB60024)
-private val RecapCream = Color(0xFFFFF7EF)
-private val RecapYellow = Color(0xFFFFD447)
-private val RecapGreen = Color(0xFF1ED760)
-private val RecapPurple = Color(0xFF8A2CFF)
-private val RecapBlue = Color(0xFF7CB7FF)
-private val RecapSurface = Color(0xFF121212)
-private val RecapPink = Color(0xFFFF8BDE)
-private val RecapLime = Color(0xFFDFFF3E)
-private val RecapInk = Color(0xFF151515)
+private val RecapBlack = WatchDogsTokens.SlateCanvas
+private val RecapSurfaceHigh = WatchDogsTokens.PanelElevatedFill
+private val RecapRed = WatchDogsTokens.CtOsCyan
+private val RecapRedDeep = WatchDogsTokens.PanelFill
+private val RecapCream = WatchDogsTokens.HudWhite
+private val RecapYellow = WatchDogsTokens.CtOsCyan
+private val RecapGreen = WatchDogsTokens.DedSecMint
+private val RecapPurple = WatchDogsTokens.BorderStroke
+private val RecapBlue = WatchDogsTokens.CtOsCyanDark
+private val RecapSurface = WatchDogsTokens.PanelFill
+private val RecapPink = WatchDogsTokens.SignalOrange
+private val RecapLime = WatchDogsTokens.DedSecMint
+private val RecapInk = WatchDogsTokens.CtOsCyanInk
 
 private object RecapTokens {
     val SectionRadius = 0.dp
@@ -301,7 +301,7 @@ private fun YearInMusicRecapScreen(
                                     ComposeToImage.saveBitmapAsFile(
                                         context = context,
                                         bitmap = fitted,
-                                        fileName = "ArchiveTune_YearInMusic_${content.selectedYear}_${currentPage + 1}",
+                                        fileName = "RociMusic_YearInMusic_${content.selectedYear}_${currentPage + 1}",
                                     )
                                 val shareIntent =
                                     Intent(Intent.ACTION_SEND).apply {

@@ -67,6 +67,7 @@ import moe.rukamori.archivetune.viewmodels.MoodAndGenresViewModel
 import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsSubScreenHeader
 import moe.rukamori.archivetune.watchdogs.ui.components.selectWatchDogsMoodAccent
+import moe.rukamori.archivetune.watchdogs.ui.screens.buildMoodGenreBrowseRoute
 import java.util.concurrent.ConcurrentHashMap
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -144,7 +145,7 @@ fun MoodAndGenresScreen(
                         stripeColor = item.stripeColor,
                         endpoint = item.endpoint,
                         onClick = {
-                            navController.navigate("youtube_browse/${item.endpoint.browseId}?params=${item.endpoint.params}")
+                            navController.navigate(buildMoodGenreBrowseRoute(item.endpoint))
                         },
                         modifier =
                             Modifier

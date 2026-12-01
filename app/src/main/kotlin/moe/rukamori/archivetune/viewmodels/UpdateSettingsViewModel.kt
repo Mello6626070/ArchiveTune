@@ -105,10 +105,7 @@ class UpdateSettingsViewModel
             when (action) {
                 is UpdateSettingsAction.SetAutomaticChecksEnabled -> setAutomaticChecksEnabled(action.enabled)
                 is UpdateSettingsAction.SetNotificationsEnabled -> setNotificationsEnabled(action.enabled)
-                UpdateSettingsAction.JoinEarlyAccess ->
-                    eventChannel.trySend(
-                        UpdateSettingsEvent.OpenUri("https://discord.gg/archivetune-1498315636714115224"),
-                    )
+                UpdateSettingsAction.JoinEarlyAccess -> Unit
                 UpdateSettingsAction.EarlyAccessLinkFailed -> error.value = R.string.early_access_open_failed
                 UpdateSettingsAction.DismissError -> error.value = null
             }

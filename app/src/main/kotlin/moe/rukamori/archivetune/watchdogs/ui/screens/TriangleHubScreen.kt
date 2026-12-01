@@ -1,6 +1,7 @@
 package moe.rukamori.archivetune.watchdogs.ui.screens
 
 import android.content.ContentUris
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -12,27 +13,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -46,6 +42,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -61,12 +58,10 @@ import moe.rukamori.archivetune.watchdogs.data.AlbumSummary
 import moe.rukamori.archivetune.watchdogs.data.TrackEntity
 import moe.rukamori.archivetune.watchdogs.ui.components.ContinuousCoverBackdrop
 import moe.rukamori.archivetune.watchdogs.ui.components.HighResArtworkImage
-import moe.rukamori.archivetune.watchdogs.ui.components.TrackCoverImage
-import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsSeekBarRow
 import moe.rukamori.archivetune.watchdogs.ui.components.resolveAlbumArtworkModel
 import kotlin.math.roundToInt
 
-internal const val HUB_NOW_PLAYING_MIN_HEIGHT_DP = 204
+internal const val HUB_NOW_PLAYING_MIN_HEIGHT_DP = 148
 
 internal fun resolveHubNowPlayingStatus(
     hasTrack: Boolean,
@@ -90,53 +85,64 @@ fun TriangleHubScreen(
     onNodeSelected: (HubNodeAction) -> Unit,
     modifier: Modifier = Modifier,
     isPlaying: Boolean = false,
-    positionMs: Long = 0L,
-    durationMs: Long = 0L,
-    shuffleEnabled: Boolean = false,
-    repeatMode: Int = 0,
-    isCurrentFavorite: Boolean = false,
     onPlayPause: () -> Unit = {},
-    onPrevious: () -> Unit = {},
-    onNext: () -> Unit = {},
-    onToggleShuffle: () -> Unit = {},
-    onCycleRepeat: () -> Unit = {},
-    onSeekToFraction: (Float) -> Unit = {},
-    onToggleFavorite: () -> Unit = {},
     bottomFirst: Boolean = false,
 ) {
     val nodes = remember { TriangleHitDetector.defaultMeshNodes() }
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    Column(modifier = modifier.fillMaxSize()) {
-        HubNowPlayingCard(
-            currentTrack = currentTrack,
-            isPlaying = isPlaying,
-            positionMs = positionMs,
-            durationMs = durationMs,
-            shuffleEnabled = shuffleEnabled,
-            repeatMode = repeatMode,
-            isCurrentFavorite = isCurrentFavorite,
-            trackCount = trackCount,
-            playlistCount = playlistCount,
-            onOpenNowPlaying = { onNodeSelected(HubNodeAction.NOW_PLAYING) },
-            onPlayPause = onPlayPause,
-            onPrevious = onPrevious,
-            onNext = onNext,
-            onToggleShuffle = onToggleShuffle,
-            onCycleRepeat = onCycleRepeat,
-            onSeekToFraction = onSeekToFraction,
-            onToggleFavorite = onToggleFavorite,
-            albums = albums,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        HubTriangleMesh(
-            nodes = nodes,
-            selectedAction = selectedAction,
-            albums = albums,
-            onNodeSelected = onNodeSelected,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        )
+    if (isLandscape) {
+        Row(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HubNowPlayingCard(
+                currentTrack = currentTrack,
+                isPlaying = isPlaying,
+                trackCount = trackCount,
+                playlistCount = playlistCount,
+                onOpenNowPlaying = { onNodeSelected(HubNodeAction.NOW_PLAYING) },
+                onPlayPause = onPlayPause,
+                albums = albums,
+                modifier = Modifier
+                    .weight(0.42f)
+                    .fillMaxHeight(),
+            )
+            HubTriangleMesh(
+                nodes = nodes,
+                selectedAction = selectedAction,
+                albums = albums,
+                onNodeSelected = onNodeSelected,
+                modifier = Modifier
+                    .weight(0.58f)
+                    .fillMaxHeight(),
+            )
+        }
+    } else {
+        Column(modifier = modifier.fillMaxSize()) {
+            HubNowPlayingCard(
+                currentTrack = currentTrack,
+                isPlaying = isPlaying,
+                trackCount = trackCount,
+                playlistCount = playlistCount,
+                onOpenNowPlaying = { onNodeSelected(HubNodeAction.NOW_PLAYING) },
+                onPlayPause = onPlayPause,
+                albums = albums,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            HubTriangleMesh(
+                nodes = nodes,
+                selectedAction = selectedAction,
+                albums = albums,
+                onNodeSelected = onNodeSelected,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -144,21 +150,10 @@ fun TriangleHubScreen(
 private fun HubNowPlayingCard(
     currentTrack: TrackEntity?,
     isPlaying: Boolean,
-    positionMs: Long,
-    durationMs: Long,
-    shuffleEnabled: Boolean,
-    repeatMode: Int,
-    isCurrentFavorite: Boolean,
     trackCount: Int,
     playlistCount: Int,
     onOpenNowPlaying: () -> Unit,
     onPlayPause: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onToggleShuffle: () -> Unit,
-    onCycleRepeat: () -> Unit,
-    onSeekToFraction: (Float) -> Unit,
-    onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
     albums: List<AlbumSummary> = emptyList(),
 ) {
@@ -199,252 +194,105 @@ private fun HubNowPlayingCard(
             )
         }
 
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .align(Alignment.Center)
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .testTag("hub_now_playing_info")
                     .clickable(enabled = hasTrack, onClick = onOpenNowPlaying),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (isPlaying) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(WatchDogsTokens.DedSecMint),
+                        )
+                    }
+                    Text(
+                        text = resolveHubNowPlayingStatus(hasTrack = hasTrack, isPlaying = isPlaying),
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = WatchDogsTokens.CtOsCyan,
+                    )
+                }
+
+                Text(
+                    text = currentTrack?.title ?: "SELECT CATEGORY BELOW",
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 18.sp,
+                    letterSpacing = 0.4.sp,
+                    color = WatchDogsTokens.HudWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Text(
+                    text = if (currentTrack != null) {
+                        "${currentTrack.artist} • ${currentTrack.album}".trim(' ', '•')
+                    } else {
+                        "Tap Play or select a category below"
+                    },
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = WatchDogsTokens.OnSurfaceMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (isPlaying) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(WatchDogsTokens.DedSecMint),
-                            )
-                        }
-                        Text(
-                            text = resolveHubNowPlayingStatus(hasTrack = hasTrack, isPlaying = isPlaying),
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            color = WatchDogsTokens.CtOsCyan,
-                        )
-                    }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "$trackCount LOCAL + STREAM",
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = WatchDogsTokens.DedSecMint,
-                        )
-                        Text(
-                            text = "$playlistCount PLAYLISTS",
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = WatchDogsTokens.MutedInactiveTab,
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .background(WatchDogsTokens.PanelFill)
-                            .border(
-                                width = 1.5.dp,
-                                color = if (hasTrack) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderSubtle,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        WatchDogsDiamondFallback(
-                            modifier = Modifier.fillMaxSize(),
-                            diamondSize = 52.dp,
-                            iconSize = 20.dp,
-                        )
-                        if (currentTrack != null) {
-                            TrackCoverImage(
-                                track = currentTrack,
-                                contentDescription = currentTrack.album,
-                                targetDimPx = 544,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else if (!fallbackAlbumUrl.isNullOrBlank()) {
-                            HighResArtworkImage(
-                                model = fallbackAlbumUrl,
-                                contentDescription = null,
-                                targetDimPx = 544,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(
-                            text = currentTrack?.title ?: "SELECT CATEGORY BELOW",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 18.sp,
-                            letterSpacing = 0.4.sp,
-                            color = WatchDogsTokens.HudWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = if (currentTrack != null) {
-                                currentTrack.artist
-                            } else {
-                                "Tap Play or select a category below"
-                            },
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
-                            color = WatchDogsTokens.OnSurfaceMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (currentTrack != null && currentTrack.album.isNotBlank()) {
-                            Text(
-                                text = currentTrack.album,
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 11.sp,
-                                color = WatchDogsTokens.MutedInactiveTab,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-
-                    if (currentTrack != null) {
-                        IconButton(
-                            onClick = onToggleFavorite,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .testTag("hub_media_favorite"),
-                        ) {
-                            Icon(
-                                imageVector = if (isCurrentFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = if (isCurrentFavorite) "Unfavorite" else "Favorite",
-                                tint = if (isCurrentFavorite) WatchDogsTokens.SignalOrange else WatchDogsTokens.OnSurfaceMuted,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
+                    Text(
+                        text = "$trackCount LOCAL + STREAM",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        color = WatchDogsTokens.DedSecMint,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "$playlistCount PLAYLISTS",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        color = WatchDogsTokens.MutedInactiveTab,
+                    )
                 }
             }
 
-            WatchDogsSeekBarRow(
-                positionMs = positionMs,
-                durationMs = durationMs,
-                onSeekToFraction = onSeekToFraction,
-                trackColor = WatchDogsTokens.BorderStroke,
-                elapsedColor = WatchDogsTokens.CtOsCyan,
-                durationColor = WatchDogsTokens.MutedInactiveTab,
-                scrubberTestTag = "hub_media_scrubber",
-            )
-
-            Row(
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("hub_media_controls"),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(if (isPlaying) WatchDogsTokens.CtOsCyan else WatchDogsTokens.PanelFill)
+                    .border(2.dp, WatchDogsTokens.CtOsCyan, CircleShape)
+                    .testTag("hub_media_play_pause")
+                    .clickable(onClick = onPlayPause),
+                contentAlignment = Alignment.Center,
             ) {
-                IconButton(
-                    onClick = onToggleShuffle,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .testTag("hub_media_shuffle"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Shuffle,
-                        contentDescription = "Shuffle",
-                        tint = if (shuffleEnabled) WatchDogsTokens.CtOsCyan else WatchDogsTokens.OnSurfaceMuted,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-
-                IconButton(
-                    onClick = onPrevious,
-                    enabled = hasTrack,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("hub_media_previous"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SkipPrevious,
-                        contentDescription = "Previous",
-                        tint = if (hasTrack) WatchDogsTokens.HudWhite else WatchDogsTokens.MutedSlateText,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(if (isPlaying) WatchDogsTokens.CtOsCyan else WatchDogsTokens.PanelFill)
-                        .border(2.dp, WatchDogsTokens.CtOsCyan, CircleShape)
-                        .testTag("hub_media_play_pause")
-                        .clickable(onClick = onPlayPause),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Play",
-                        tint = if (isPlaying) WatchDogsTokens.DarkInk else WatchDogsTokens.HudWhite,
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
-
-                IconButton(
-                    onClick = onNext,
-                    enabled = hasTrack,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("hub_media_next"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SkipNext,
-                        contentDescription = "Next",
-                        tint = if (hasTrack) WatchDogsTokens.HudWhite else WatchDogsTokens.MutedSlateText,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-
-                IconButton(
-                    onClick = onCycleRepeat,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .testTag("hub_media_repeat"),
-                ) {
-                    Icon(
-                        imageVector = if (repeatMode == 2) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                        contentDescription = "Repeat",
-                        tint = if (repeatMode > 0) WatchDogsTokens.CtOsCyan else WatchDogsTokens.OnSurfaceMuted,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+                Icon(
+                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    contentDescription = if (isPlaying) "Pause" else "Play",
+                    tint = if (isPlaying) WatchDogsTokens.DarkInk else WatchDogsTokens.HudWhite,
+                    modifier = Modifier.size(32.dp),
+                )
             }
         }
 

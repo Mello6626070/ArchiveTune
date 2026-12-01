@@ -114,7 +114,6 @@ import moe.rukamori.archivetune.ui.utils.appBarScrollBehavior
 import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.PreferenceStore
 import moe.rukamori.archivetune.utils.SavedAccount
-import moe.rukamori.archivetune.utils.Updater
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.decodeSavedAccounts
 import moe.rukamori.archivetune.utils.encodeSavedAccounts
@@ -138,11 +137,9 @@ private data class SavedAccountCollection(
 @Composable
 fun AccountSettings(
     navController: NavController,
-    latestVersionName: String,
     viewModel: HomeViewModel,
 ) {
     val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
     val scrollBehavior = appBarScrollBehavior()
 
     val accountLabel = stringResource(R.string.account)
@@ -212,9 +209,6 @@ fun AccountSettings(
         }
     }
 
-    val hasUpdate =
-        BuildConfig.UPDATER_AVAILABLE &&
-            Updater.isUpdateAvailable(latestVersionName, BuildConfig.VERSION_NAME)
     val tokenActionTitle =
         when {
             !isLoggedIn -> stringResource(R.string.advanced_login)
@@ -353,15 +347,6 @@ fun AccountSettings(
                         },
                         onOpenAccountSwitcher = { showAccountSwitcher = true },
                     )
-                }
-
-                if (hasUpdate) {
-                    item {
-                        UpdateBannerStrip(
-                            latestVersion = latestVersionName,
-                            onClick = { uriHandler.openUri(Updater.getLatestDownloadUrl()) },
-                        )
-                    }
                 }
 
                 item {

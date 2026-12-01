@@ -5,53 +5,35 @@
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
 
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package moe.rukamori.archivetune.ui.screens
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.QueueMusic
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -59,187 +41,135 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.flowOf
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.constants.GridThumbnailHeight
 import moe.rukamori.archivetune.innertube.models.AlbumItem
-import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.LocalMenuState
-import moe.rukamori.archivetune.ui.component.YouTubeGridItem
-import moe.rukamori.archivetune.ui.component.shimmer.GridItemPlaceHolder
 import moe.rukamori.archivetune.ui.component.shimmer.ShimmerHost
 import moe.rukamori.archivetune.ui.menu.YouTubeAlbumMenu
-import moe.rukamori.archivetune.ui.utils.backToMain
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
 import moe.rukamori.archivetune.ui.utils.navigateToAlbum
 import moe.rukamori.archivetune.viewmodels.NewReleaseContent
 import moe.rukamori.archivetune.viewmodels.NewReleaseUiState
 import moe.rukamori.archivetune.viewmodels.NewReleaseViewModel
-import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.ui.components.HighResArtworkImage
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsSubScreenHeader
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun NewReleaseScreen(
     navController: NavController,
-    scrollBehavior: TopAppBarScrollBehavior,
+    @Suppress("UNUSED_PARAMETER") scrollBehavior: TopAppBarScrollBehavior,
     viewModel: NewReleaseViewModel = hiltViewModel(),
 ) {
     val menuState = LocalMenuState.current
     val haptic = LocalHapticFeedback.current
-    val playerConnection = LocalPlayerConnection.current ?: return
-    val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
-    val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
+    val playerConnection = LocalPlayerConnection.current
+    val isPlaying by (playerConnection?.isPlaying ?: flowOf(false)).collectAsStateWithLifecycle(initialValue = false)
+    val mediaMetadata by (playerConnection?.mediaMetadata ?: flowOf(null)).collectAsStateWithLifecycle(initialValue = null)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val coroutineScope = rememberCoroutineScope()
     var selectedTab by rememberSaveable { mutableStateOf(NewReleaseTab.All) }
 
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            WatchDogsTopAppBar(
-                title = { Text(stringResource(R.string.new_releases)) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain,
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.arrow_back),
-                            contentDescription = null,
-                        )
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-        contentWindowInsets = LocalPlayerAwareWindowInsets.current,
-    ) { paddingValues ->
-        AnimatedContent(
-            targetState = uiState,
-            transitionSpec = {
-                fadeIn(tween(300)) togetherWith fadeOut(tween(150))
-            },
-            modifier = Modifier.fillMaxSize(),
-            label = "NewReleaseContent",
-        ) { state ->
-            when (state) {
-                NewReleaseUiState.Loading -> {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = GridThumbnailHeight + 24.dp),
-                        contentPadding = paddingValues,
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        items(12) {
-                            ShimmerHost {
-                                GridItemPlaceHolder(fillMaxWidth = true)
-                            }
-                        }
-                    }
-                }
+    val bottomPadding = LocalPlayerAwareWindowInsets.current
+        .only(WindowInsetsSides.Bottom)
+        .asPaddingValues()
+        .calculateBottomPadding()
 
-                is NewReleaseUiState.Success -> {
-                    NewReleaseGridContent(
-                        content = state.content,
-                        selectedTab = selectedTab,
-                        onTabSelected = { selectedTab = it },
-                        paddingValues = paddingValues,
-                        activeAlbumId = mediaMetadata?.album?.id,
-                        isPlaying = isPlaying,
-                        coroutineScope = coroutineScope,
-                        onReleaseClick = { album -> navController.navigateToAlbum(album.id) },
-                        onReleaseLongClick = { album ->
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            menuState.show {
-                                YouTubeAlbumMenu(
-                                    albumItem = album,
-                                    navController = navController,
-                                    onDismiss = menuState::dismiss,
-                                )
-                            }
-                        },
-                        onRefresh = viewModel::retry,
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(WatchDogsTokens.SlateCanvas),
+    ) {
+        WatchDogsSubScreenHeader(
+            title = stringResource(R.string.new_releases),
+            tag = "RELEASES",
+            onBack = navController::navigateUp,
+        )
+
+        when (val state = uiState) {
+            NewReleaseUiState.Loading -> {
+                NewReleaseLoadingView(
+                    bottomPadding = bottomPadding,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            }
+
+            is NewReleaseUiState.Success -> {
+                NewReleaseGridContent(
+                    content = state.content,
+                    selectedTab = selectedTab,
+                    onTabSelected = { selectedTab = it },
+                    bottomPadding = bottomPadding,
+                    activeAlbumId = mediaMetadata?.album?.id,
+                    isPlaying = isPlaying,
+                    onReleaseClick = { album -> navController.navigateToAlbum(album.id) },
+                    onReleaseLongClick = { album ->
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuState.show {
+                            YouTubeAlbumMenu(
+                                albumItem = album,
+                                navController = navController,
+                                onDismiss = menuState::dismiss,
+                            )
+                        }
+                    },
+                    onRefresh = viewModel::retry,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            }
+
+            NewReleaseUiState.Error -> {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    NewReleaseStatusCard(
+                        title = stringResource(R.string.network_unavailable).uppercase(),
+                        subtitle = "Check network connection and retry",
+                        actionLabel = stringResource(R.string.retry).uppercase(),
+                        isError = true,
+                        onAction = viewModel::retry,
                     )
                 }
+            }
 
-                NewReleaseUiState.Error -> {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .padding(paddingValues)
-                                .padding(horizontal = 24.dp),
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                painter = painterResource(R.drawable.error),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(48.dp),
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text(
-                                text = stringResource(R.string.network_unavailable),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                            )
-                            Spacer(Modifier.height(24.dp))
-                            Button(
-                                onClick = viewModel::retry,
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(stringResource(R.string.retry))
-                            }
-                        }
-                    }
-                }
-
-                NewReleaseUiState.Empty -> {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .padding(paddingValues)
-                                .padding(horizontal = 24.dp),
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(R.string.no_results_found),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                            )
-                            Spacer(Modifier.height(24.dp))
-                            Button(
-                                onClick = viewModel::retry,
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(stringResource(R.string.refresh))
-                            }
-                        }
-                    }
+            NewReleaseUiState.Empty -> {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    NewReleaseStatusCard(
+                        title = stringResource(R.string.no_results_found).uppercase(),
+                        subtitle = "No new releases returned for this feed",
+                        actionLabel = stringResource(R.string.refresh).uppercase(),
+                        isError = false,
+                        onAction = viewModel::retry,
+                    )
                 }
             }
         }
@@ -249,27 +179,27 @@ fun NewReleaseScreen(
 @Immutable
 private enum class NewReleaseTab(
     @StringRes val titleRes: Int,
-    val icon: ImageVector,
+    val badge: String,
     val contentType: String,
 ) {
     All(
         titleRes = R.string.filter_all,
-        icon = Icons.Outlined.LibraryMusic,
+        badge = "ALL",
         contentType = "new_release_all_grid_item",
     ),
     Albums(
         titleRes = R.string.albums,
-        icon = Icons.Outlined.Album,
+        badge = "ALBUM",
         contentType = "new_release_album_grid_item",
     ),
     Singles(
         titleRes = R.string.singles,
-        icon = Icons.Outlined.MusicNote,
+        badge = "SINGLE",
         contentType = "new_release_single_grid_item",
     ),
     Ep(
         titleRes = R.string.ep,
-        icon = Icons.Outlined.QueueMusic,
+        badge = "EP",
         contentType = "new_release_ep_grid_item",
     ),
 }
@@ -286,27 +216,30 @@ private fun NewReleaseGridContent(
     content: NewReleaseContent,
     selectedTab: NewReleaseTab,
     onTabSelected: (NewReleaseTab) -> Unit,
-    paddingValues: PaddingValues,
+    bottomPadding: androidx.compose.ui.unit.Dp,
     activeAlbumId: String?,
     isPlaying: Boolean,
-    coroutineScope: CoroutineScope,
     onReleaseClick: (AlbumItem) -> Unit,
     onReleaseLongClick: (AlbumItem) -> Unit,
     onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val allSections =
-        remember(content) {
-            content.releaseSections()
-        }
-    val releases =
-        remember(content, selectedTab) {
-            if (selectedTab == NewReleaseTab.All) emptyList() else content.releasesFor(selectedTab)
-        }
+    val allSections = remember(content) { content.releaseSections() }
+    val releases = remember(content, selectedTab) {
+        if (selectedTab == NewReleaseTab.All) emptyList() else content.releasesFor(selectedTab)
+    }
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = GridThumbnailHeight + 24.dp),
-        contentPadding = paddingValues,
-        modifier = Modifier.fillMaxSize(),
+        columns = GridCells.Fixed(2),
+        contentPadding = PaddingValues(
+            start = 10.dp,
+            top = 10.dp,
+            end = 10.dp,
+            bottom = bottomPadding + 12.dp,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier,
     ) {
         item(
             key = "new_release_summary",
@@ -328,7 +261,7 @@ private fun NewReleaseGridContent(
                     contentType = "new_release_section_header",
                 ) {
                     NewReleaseSectionHeader(
-                        title = stringResource(section.tab.titleRes),
+                        title = stringResource(section.tab.titleRes).uppercase(),
                         count = section.releases.size,
                     )
                 }
@@ -338,15 +271,29 @@ private fun NewReleaseGridContent(
                     span = { GridItemSpan(maxLineSpan) },
                     contentType = "new_release_horizontal_section",
                 ) {
-                    NewReleaseHorizontalSection(
-                        releases = section.releases,
-                        contentType = section.tab.contentType,
-                        activeAlbumId = activeAlbumId,
-                        isPlaying = isPlaying,
-                        coroutineScope = coroutineScope,
-                        onReleaseClick = onReleaseClick,
-                        onReleaseLongClick = onReleaseLongClick,
-                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(
+                            items = section.releases,
+                            key = { it.id },
+                            contentType = { section.tab.contentType },
+                        ) { album ->
+                            NewReleaseCard(
+                                album = album,
+                                badge = section.tab.badge,
+                                isActive = activeAlbumId == album.id,
+                                isPlaying = isPlaying,
+                                modifier = Modifier
+                                    .width(152.dp)
+                                    .animateItem()
+                                    .combinedClickable(
+                                        onClick = { onReleaseClick(album) },
+                                        onLongClick = { onReleaseLongClick(album) },
+                                    ),
+                            )
+                        }
+                    }
                 }
             }
         } else if (releases.isEmpty()) {
@@ -355,7 +302,13 @@ private fun NewReleaseGridContent(
                 span = { GridItemSpan(maxLineSpan) },
                 contentType = "new_release_empty",
             ) {
-                NewReleaseCategoryEmptyState(onRefresh = onRefresh)
+                NewReleaseStatusCard(
+                    title = stringResource(R.string.no_releases_found).uppercase(),
+                    subtitle = "No items in this category",
+                    actionLabel = stringResource(R.string.refresh).uppercase(),
+                    isError = false,
+                    onAction = onRefresh,
+                )
             }
         } else {
             items(
@@ -363,19 +316,18 @@ private fun NewReleaseGridContent(
                 key = { it.id },
                 contentType = { selectedTab.contentType },
             ) { album ->
-                YouTubeGridItem(
-                    item = album,
+                NewReleaseCard(
+                    album = album,
+                    badge = selectedTab.badge,
                     isActive = activeAlbumId == album.id,
                     isPlaying = isPlaying,
-                    fillMaxWidth = true,
-                    coroutineScope = coroutineScope,
-                    modifier =
-                        Modifier
-                            .animateItem()
-                            .combinedClickable(
-                                onClick = { onReleaseClick(album) },
-                                onLongClick = { onReleaseLongClick(album) },
-                            ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .combinedClickable(
+                            onClick = { onReleaseClick(album) },
+                            onLongClick = { onReleaseLongClick(album) },
+                        ),
                 )
             }
         }
@@ -387,66 +339,91 @@ private fun NewReleaseSectionHeader(
     title: String,
     count: Int,
 ) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = 2.dp),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 15.sp,
+            letterSpacing = 1.sp,
+            color = WatchDogsTokens.HudWhite,
         )
         Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = "$count ITEMS",
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            color = WatchDogsTokens.CtOsCyan,
         )
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NewReleaseHorizontalSection(
-    releases: List<AlbumItem>,
-    contentType: String,
-    activeAlbumId: String?,
+private fun NewReleaseCard(
+    album: AlbumItem,
+    badge: String,
+    isActive: Boolean,
     isPlaying: Boolean,
-    coroutineScope: CoroutineScope,
-    onReleaseClick: (AlbumItem) -> Unit,
-    onReleaseLongClick: (AlbumItem) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    LazyHorizontalGrid(
-        rows = GridCells.Fixed(1),
-        contentPadding = PaddingValues(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(216.dp),
+    val borderColor = if (isActive) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderStroke
+    val artistLine = album.artists?.joinToString(", ") { it.name }?.takeIf { it.isNotBlank() }
+        ?: album.year?.toString()
+        ?: badge
+
+    Column(
+        modifier = modifier
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, borderColor)
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        items(
-            items = releases,
-            key = { it.id },
-            contentType = { contentType },
-        ) { album ->
-            YouTubeGridItem(
-                item = album,
-                isActive = activeAlbumId == album.id,
-                isPlaying = isPlaying,
-                fillMaxWidth = false,
-                coroutineScope = coroutineScope,
-                modifier =
-                    Modifier
-                        .animateItem()
-                        .combinedClickable(
-                            onClick = { onReleaseClick(album) },
-                            onLongClick = { onReleaseLongClick(album) },
-                        ),
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .border(1.dp, borderColor),
+        ) {
+            HighResArtworkImage(
+                model = album.thumbnail,
+                contentDescription = album.title,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Text(
+                text = if (isActive && isPlaying) "LIVE" else badge,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 9.sp,
+                color = if (isActive) WatchDogsTokens.CtOsCyanInk else WatchDogsTokens.CtOsCyan,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .background(if (isActive) WatchDogsTokens.CtOsCyan else WatchDogsTokens.PanelFill.copy(alpha = 0.88f))
+                    .padding(horizontal = 5.dp, vertical = 2.dp),
             )
         }
+        Text(
+            text = album.title,
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            color = if (isActive) WatchDogsTokens.CtOsCyan else WatchDogsTokens.HudWhite,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = artistLine.uppercase(),
+            fontFamily = FontFamily.Monospace,
+            fontSize = 9.sp,
+            color = WatchDogsTokens.OnSurfaceMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -456,131 +433,152 @@ private fun NewReleaseSummaryCard(
     selectedTab: NewReleaseTab,
     onTabSelected: (NewReleaseTab) -> Unit,
 ) {
-    val summaryShape = remember { RoundedCornerShape(28.dp) }
-
-    Surface(
-        shape = summaryShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f),
-        tonalElevation = 3.dp,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 10.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
         ) {
-            Text(
-                text = stringResource(R.string.total_releases),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = content.totalReleases.toString(),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(14.dp))
-            NewReleaseTabs(
-                selectedTab = selectedTab,
-                onTabSelected = onTabSelected,
-            )
-        }
-    }
-}
-
-@Composable
-private fun NewReleaseTabs(
-    selectedTab: NewReleaseTab,
-    onTabSelected: (NewReleaseTab) -> Unit,
-) {
-    val tabs = remember { NewReleaseTab.entries.toList() }
-    val selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
-    val tabShape = remember { RoundedCornerShape(28.dp) }
-    val selectedContainer = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.56f)
-    val unselectedContainer = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.42f)
-    val selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    val unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val indicatorColor = MaterialTheme.colorScheme.primary
-
-    TabRow(
-        selectedTabIndex = selectedTabIndex,
-        containerColor = Color.Transparent,
-        contentColor = selectedContentColor,
-        divider = {},
-        indicator = { tabPositions ->
-            Box(
-                contentAlignment = Alignment.BottomCenter,
-                modifier =
-                    Modifier
-                        .tabIndicatorOffset(tabPositions[selectedTabIndex])
-                        .fillMaxSize(),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .width(76.dp)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(indicatorColor),
+            Column {
+                Text(
+                    text = stringResource(R.string.total_releases).uppercase(),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
+                    color = WatchDogsTokens.OnSurfaceMuted,
+                )
+                Text(
+                    text = content.totalReleases.toString(),
+                    fontFamily = BarlowCondensedFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 30.sp,
+                    color = WatchDogsTokens.CtOsCyan,
                 )
             }
-        },
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(66.dp),
-    ) {
-        tabs.forEach { tab ->
-            val selected = tab == selectedTab
-            val title = stringResource(tab.titleRes)
+            Text(
+                text = "ALBUMS ${content.albums.size} // SINGLES ${content.singles.size} // EP ${content.eps.size}",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp,
+                color = WatchDogsTokens.OnSurfaceMuted,
+            )
+        }
 
-            Tab(
-                selected = selected,
-                onClick = { onTabSelected(tab) },
-                icon = {
-                    Icon(
-                        imageVector = tab.icon,
-                        contentDescription = title,
-                        modifier = Modifier.size(24.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            NewReleaseTab.entries.forEach { tab ->
+                val selected = tab == selectedTab
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(if (selected) WatchDogsTokens.CtOsCyan else WatchDogsTokens.PanelElevatedFill)
+                        .border(
+                            WatchDogsTokens.PanelBorderWidth,
+                            if (selected) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderStroke,
+                        )
+                        .clickable { onTabSelected(tab) }
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(tab.titleRes).uppercase(),
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        color = if (selected) WatchDogsTokens.CtOsCyanInk else WatchDogsTokens.HudWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                     )
-                },
-                selectedContentColor = selectedContentColor,
-                unselectedContentColor = unselectedContentColor,
-                modifier =
-                    Modifier
-                        .padding(horizontal = 3.dp, vertical = 6.dp)
-                        .height(56.dp)
-                        .clip(tabShape)
-                        .background(if (selected) selectedContainer else unselectedContainer),
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NewReleaseStatusCard(
+    title: String,
+    subtitle: String,
+    actionLabel: String,
+    isError: Boolean,
+    onAction: () -> Unit,
+) {
+    val accent = if (isError) WatchDogsTokens.SignalOrange else WatchDogsTokens.CtOsCyan
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, accent)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = title,
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 16.sp,
+            letterSpacing = 1.sp,
+            color = accent,
+        )
+        Text(
+            text = subtitle,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 11.sp,
+            color = WatchDogsTokens.OnSurfaceMuted,
+        )
+        Box(
+            modifier = Modifier
+                .background(WatchDogsTokens.CtOsCyan)
+                .clickable(onClick = onAction)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Text(
+                text = actionLabel,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = WatchDogsTokens.CtOsCyanInk,
             )
         }
     }
 }
 
 @Composable
-private fun NewReleaseCategoryEmptyState(onRefresh: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 56.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.no_releases_found),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = onRefresh,
-            shapes = ButtonDefaults.shapes(),
+private fun NewReleaseLoadingView(
+    bottomPadding: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+) {
+    ShimmerHost {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            contentPadding = PaddingValues(
+                start = 10.dp,
+                top = 10.dp,
+                end = 10.dp,
+                bottom = bottomPadding + 12.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            userScrollEnabled = false,
+            modifier = modifier,
         ) {
-            Text(stringResource(R.string.refresh))
+            items(8) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(210.dp)
+                        .background(WatchDogsTokens.PanelFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+                )
+            }
         }
     }
 }

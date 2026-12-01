@@ -11,6 +11,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,34 +36,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -71,21 +54,21 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
@@ -105,32 +88,27 @@ import moe.rukamori.archivetune.models.toMediaMetadata
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.ui.component.ChoiceChipsRow
-import moe.rukamori.archivetune.ui.component.IconButton
-import moe.rukamori.archivetune.ui.component.ItemThumbnail
-import moe.rukamori.archivetune.ui.component.LocalAlbumsGrid
-import moe.rukamori.archivetune.ui.component.LocalArtistsGrid
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.menu.AlbumMenu
 import moe.rukamori.archivetune.ui.menu.ArtistMenu
 import moe.rukamori.archivetune.ui.menu.SongMenu
-import moe.rukamori.archivetune.ui.utils.backToMain
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
+import moe.rukamori.archivetune.ui.theme.InterFontFamily
 import moe.rukamori.archivetune.ui.utils.navigateToAlbum
 import moe.rukamori.archivetune.ui.utils.navigateToArtist
 import moe.rukamori.archivetune.utils.joinByBullet
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.viewmodels.StatsScreenState
 import moe.rukamori.archivetune.viewmodels.StatsViewModel
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.ui.components.HighResArtworkImage
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsSubScreenHeader
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import android.graphics.Color as AndroidColor
-import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalFoundationApi::class,
-)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun StatsScreen(
     navController: NavController,
@@ -241,83 +219,75 @@ fun StatsScreen(
                 .toList()
         }
 
-    val topAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val bottomPadding = LocalPlayerAwareWindowInsets.current
+        .only(WindowInsetsSides.Bottom)
+        .asPaddingValues()
+        .calculateBottomPadding()
 
-    Scaffold(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
-        topBar = {
-            WatchDogsTopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.stats),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                subtitle = {
-                    Text(
-                        text = stringResource(R.string.settings_stats_subtitle),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain,
-                    ) {
-                        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
-                    }
-                },
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(WatchDogsTokens.SlateCanvas),
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            WatchDogsSubScreenHeader(
+                title = stringResource(R.string.stats),
+                tag = "LOGS",
+                onBack = navController::navigateUp,
                 actions = {
-                    IconButton(
-                        onClick = viewModel::showYearPicker,
-                        onLongClick = {},
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 32.dp)
+                            .background(WatchDogsTokens.PanelElevatedFill)
+                            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan)
+                            .clickable(onClick = viewModel::showYearPicker)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            painterResource(R.drawable.auto_awesome),
-                            contentDescription = stringResource(R.string.year_in_music),
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.auto_awesome),
+                                contentDescription = stringResource(R.string.year_in_music),
+                                tint = WatchDogsTokens.CtOsCyan,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = "RECAP",
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                color = WatchDogsTokens.CtOsCyan,
+                            )
+                        }
                     }
                 },
-                scrollBehavior = topAppBarScrollBehavior,
             )
-        },
-    ) { scaffoldPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
+
             LazyColumn(
-                contentPadding =
-                    LocalPlayerAwareWindowInsets.current
-                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                        .asPaddingValues(),
-                modifier =
-                    Modifier
-                        .widthIn(max = 1040.dp)
-                        .fillMaxHeight()
-                        .fillMaxWidth()
-                        .align(Alignment.TopCenter)
-                        .padding(top = scaffoldPadding.calculateTopPadding()),
+                contentPadding = PaddingValues(
+                    start = 10.dp,
+                    top = 10.dp,
+                    end = 10.dp,
+                    bottom = bottomPadding + 16.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .widthIn(max = 1040.dp)
+                    .align(Alignment.CenterHorizontally),
             ) {
                 item(key = "rangeControls", contentType = "controls") {
                     StatsFilterPanel(modifier = Modifier.animateItem()) {
                         ChoiceChipsRow(
                             chips =
                                 when (selectedOption) {
-                                    OptionStats.WEEKS -> {
-                                        weeklyDates
-                                    }
-
-                                    OptionStats.MONTHS -> {
-                                        monthlyDates
-                                    }
-
-                                    OptionStats.YEARS -> {
-                                        yearlyDates
-                                    }
-
+                                    OptionStats.WEEKS -> weeklyDates
+                                    OptionStats.MONTHS -> monthlyDates
+                                    OptionStats.YEARS -> yearlyDates
                                     OptionStats.CONTINUOUS -> {
                                         listOf(
                                             StatPeriod.WEEK_1.ordinal to pluralStringResource(R.plurals.n_week, 1, 1),
@@ -353,18 +323,18 @@ fun StatsScreen(
 
                 item(key = "artistDistribution", contentType = "insights") {
                     if (mostPlayedArtists.isNotEmpty()) {
-                        Column(modifier = Modifier.animateItem()) {
+                        Column(
+                            modifier = Modifier.animateItem(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             StatsSectionHeader(
                                 title = stringResource(R.string.stats_artist_breakdown),
-                                supportingText = mostPlayedArtists.take(5).size.toString(),
+                                supportingText = "${mostPlayedArtists.take(5).size} ARTISTS",
                             )
                             SegmentedArtistChart(
                                 artists = mostPlayedArtists.take(5),
                                 totalTimeListened = listeningSummary.totalTimeListened,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -421,7 +391,6 @@ fun StatsScreen(
                     RankedSongItem(
                         song = song,
                         rank = index + 1,
-                        count = visibleRankedSongs.size,
                         isActive = song.id == mediaMetadata?.id,
                         isPlaying = isPlaying,
                         onClick = {
@@ -452,33 +421,27 @@ fun StatsScreen(
 
                 if (data.canExpandSongList) {
                     item(key = "songListExpansion", contentType = "sectionAction") {
-                        TextButton(
-                            onClick = viewModel::toggleSongListExpanded,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                                    .animateItem(),
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(WatchDogsTokens.PanelFill)
+                                .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+                                .clickable(onClick = viewModel::toggleSongListExpanded)
+                                .padding(vertical = 10.dp)
+                                .animateItem(),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                painter =
-                                    painterResource(
-                                        if (data.isSongListExpanded) {
-                                            R.drawable.expand_less
-                                        } else {
-                                            R.drawable.expand_more
-                                        },
-                                    ),
-                                contentDescription = null,
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text =
                                     if (data.isSongListExpanded) {
-                                        stringResource(R.string.stats_show_top_songs)
+                                        stringResource(R.string.stats_show_top_songs).uppercase()
                                     } else {
-                                        stringResource(R.string.stats_show_all_songs, data.rankedSongCount)
+                                        stringResource(R.string.stats_show_all_songs, data.rankedSongCount).uppercase()
                                     },
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = WatchDogsTokens.CtOsCyan,
                             )
                         }
                     }
@@ -487,45 +450,44 @@ fun StatsScreen(
                 item(key = "mostPlayedArtists", contentType = "sectionHeader") {
                     StatsSectionHeader(
                         title = stringResource(R.string.artists),
-                        supportingText = mostPlayedArtists.size.toString(),
+                        supportingText = "${mostPlayedArtists.size} ARTISTS",
                         modifier = Modifier.animateItem(),
                     )
                 }
 
                 item(key = "artistsShelf", contentType = "artists_shelf") {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(
                             items = mostPlayedArtists,
                             key = { artist -> artist.id },
                             contentType = { "artist" },
                         ) { artist ->
-                            LocalArtistsGrid(
+                            StatsMediaCard(
                                 title = artist.artist.name,
-                                subtitle =
-                                    joinByBullet(
-                                        pluralStringResource(R.plurals.n_time, artist.songCount, artist.songCount),
-                                        makeTimeString(artist.timeListened?.toLong()),
-                                    ),
+                                subtitle = joinByBullet(
+                                    pluralStringResource(R.plurals.n_time, artist.songCount, artist.songCount),
+                                    makeTimeString(artist.timeListened?.toLong()),
+                                ),
+                                badge = "ARTIST",
                                 thumbnailUrl = artist.artist.thumbnailUrl,
-                                modifier =
-                                    Modifier
-                                        .width(164.dp)
-                                        .combinedClickable(
-                                            onClick = { navController.navigateToArtist(artist.id) },
-                                            onLongClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                menuState.show {
-                                                    ArtistMenu(
-                                                        originalArtist = artist,
-                                                        coroutineScope = coroutineScope,
-                                                        onDismiss = menuState::dismiss,
-                                                    )
-                                                }
-                                            },
-                                        ),
+                                isActive = false,
+                                modifier = Modifier
+                                    .width(152.dp)
+                                    .combinedClickable(
+                                        onClick = { navController.navigateToArtist(artist.id) },
+                                        onLongClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            menuState.show {
+                                                ArtistMenu(
+                                                    originalArtist = artist,
+                                                    coroutineScope = coroutineScope,
+                                                    onDismiss = menuState::dismiss,
+                                                )
+                                            }
+                                        },
+                                    ),
                             )
                         }
                     }
@@ -534,7 +496,7 @@ fun StatsScreen(
                 item(key = "mostPlayedAlbumsHeader", contentType = "sectionHeader") {
                     StatsSectionHeader(
                         title = stringResource(R.string.albums),
-                        supportingText = mostPlayedAlbums.size.toString(),
+                        supportingText = "${mostPlayedAlbums.size} ALBUMS",
                         modifier = Modifier.animateItem(),
                     )
                 }
@@ -542,7 +504,6 @@ fun StatsScreen(
                 item(key = "albumsRow", contentType = "albums_row") {
                     if (mostPlayedAlbums.isNotEmpty()) {
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             itemsIndexed(
@@ -551,50 +512,49 @@ fun StatsScreen(
                                 contentType = { _, _ -> "album_grid" },
                             ) { index, album ->
                                 val playCount = album.songCountListened ?: 0
-                                LocalAlbumsGrid(
+                                StatsMediaCard(
                                     title = "${index + 1}. ${album.album.title}",
-                                    subtitle =
-                                        joinByBullet(
-                                            pluralStringResource(R.plurals.n_time, playCount, playCount),
-                                            makeTimeString(album.timeListened?.toLong()),
-                                        ),
+                                    subtitle = joinByBullet(
+                                        pluralStringResource(R.plurals.n_time, playCount, playCount),
+                                        makeTimeString(album.timeListened?.toLong()),
+                                    ),
+                                    badge = "#${(index + 1).toString().padStart(2, '0')}",
                                     thumbnailUrl = album.album.thumbnailUrl,
                                     isActive = album.id == mediaMetadata?.album?.id,
-                                    isPlaying = isPlaying,
-                                    modifier =
-                                        Modifier
-                                            .width(172.dp)
-                                            .combinedClickable(
-                                                onClick = { navController.navigateToAlbum(album.id) },
-                                                onLongClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    menuState.show {
-                                                        AlbumMenu(
-                                                            originalAlbum = album,
-                                                            navController = navController,
-                                                            onDismiss = menuState::dismiss,
-                                                        )
-                                                    }
-                                                },
-                                            ).animateItem(),
+                                    modifier = Modifier
+                                        .width(152.dp)
+                                        .combinedClickable(
+                                            onClick = { navController.navigateToAlbum(album.id) },
+                                            onLongClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                menuState.show {
+                                                    AlbumMenu(
+                                                        originalAlbum = album,
+                                                        navController = navController,
+                                                        onDismiss = menuState::dismiss,
+                                                    )
+                                                }
+                                            },
+                                        )
+                                        .animateItem(),
                                 )
                             }
                         }
                     }
                 }
             }
+        }
 
-            if (isYearPickerOpen) {
-                StatsYearPickerDialog(
-                    availableYears = availableYears,
-                    selectedYear = currentDate.year,
-                    onSelectYear = { year ->
-                        viewModel.dismissYearPicker()
-                        navController.navigate("year_in_music?year=$year")
-                    },
-                    onDismiss = viewModel::dismissYearPicker,
-                )
-            }
+        if (isYearPickerOpen) {
+            StatsYearPickerDialog(
+                availableYears = availableYears,
+                selectedYear = currentDate.year,
+                onSelectYear = { year ->
+                    viewModel.dismissYearPicker()
+                    navController.navigate("year_in_music?year=$year")
+                },
+                onDismiss = viewModel::dismissYearPicker,
+            )
         }
     }
 }
@@ -606,58 +566,66 @@ private fun StatsStatusScreen(
     errorMessage: String? = null,
     onRetry: (() -> Unit)? = null,
 ) {
-    Scaffold(
-        topBar = {
-            WatchDogsTopAppBar(
-                title = { Text(stringResource(R.string.stats)) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain,
-                    ) {
-                        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
-                    }
-                },
-            )
-        },
-    ) { contentPadding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(WatchDogsTokens.SlateCanvas),
+    ) {
+        WatchDogsSubScreenHeader(
+            title = stringResource(R.string.stats),
+            tag = "LOGS",
+            onBack = navController::navigateUp,
+        )
         Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding)
-                    .padding(horizontal = 24.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(16.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (loading) {
-                LoadingIndicator(modifier = Modifier.size(48.dp))
+                CircularProgressIndicator(color = WatchDogsTokens.CtOsCyan)
             } else {
+                val accent = if (errorMessage != null) WatchDogsTokens.SignalOrange else WatchDogsTokens.CtOsCyan
                 Column(
-                    modifier = Modifier.widthIn(max = 420.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 420.dp)
+                        .background(WatchDogsTokens.PanelFill)
+                        .border(WatchDogsTokens.PanelBorderWidth, accent)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text =
-                            if (errorMessage == null) {
-                                stringResource(R.string.stats_empty_title)
-                            } else {
-                                errorMessage
-                            },
-                        style = MaterialTheme.typography.titleLarge,
-                        textAlign = TextAlign.Center,
+                        text = (errorMessage ?: stringResource(R.string.stats_empty_title)).uppercase(),
+                        fontFamily = BarlowCondensedFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
+                        letterSpacing = 1.sp,
+                        color = accent,
                     )
                     if (errorMessage == null) {
                         Text(
                             text = stringResource(R.string.stats_empty_message),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            color = WatchDogsTokens.OnSurfaceMuted,
                         )
                     }
                     if (onRetry != null) {
-                        Button(onClick = onRetry) {
-                            Text(stringResource(R.string.retry))
+                        Box(
+                            modifier = Modifier
+                                .background(WatchDogsTokens.CtOsCyan)
+                                .clickable(onClick = onRetry)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.retry).uppercase(),
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = WatchDogsTokens.CtOsCyanInk,
+                            )
                         }
                     }
                 }
@@ -671,26 +639,24 @@ private fun StatsFilterPanel(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.stats_time_range),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            content()
-        }
+        Text(
+            text = stringResource(R.string.stats_time_range).uppercase(),
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            letterSpacing = 1.sp,
+            color = WatchDogsTokens.CtOsCyan,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+        content()
     }
 }
 
@@ -703,35 +669,56 @@ private fun StatsSongsHeader(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, top = 24.dp, end = 16.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                text = title.uppercase(),
+                fontFamily = BarlowCondensedFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 16.sp,
+                letterSpacing = 1.sp,
+                color = WatchDogsTokens.HudWhite,
             )
             Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = "$count TRACKS",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                color = WatchDogsTokens.OnSurfaceMuted,
             )
         }
-        FilledTonalButton(
-            onClick = onShuffle,
-            enabled = shuffleEnabled,
+        Box(
+            modifier = Modifier
+                .background(if (shuffleEnabled) WatchDogsTokens.CtOsCyan else WatchDogsTokens.PanelElevatedFill)
+                .border(
+                    WatchDogsTokens.PanelBorderWidth,
+                    if (shuffleEnabled) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderStroke,
+                )
+                .clickable(enabled = shuffleEnabled, onClick = onShuffle)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.shuffle),
-                contentDescription = null,
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.shuffle))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.shuffle),
+                    contentDescription = null,
+                    tint = if (shuffleEnabled) WatchDogsTokens.CtOsCyanInk else WatchDogsTokens.OnSurfaceMuted,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = stringResource(R.string.shuffle).uppercase(),
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    color = if (shuffleEnabled) WatchDogsTokens.CtOsCyanInk else WatchDogsTokens.OnSurfaceMuted,
+                )
+            }
         }
     }
 }
@@ -746,21 +733,16 @@ private fun StatsListeningPatterns(
     if (daySlots.isEmpty() && hourSlots.isEmpty()) return
 
     Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.stats_listening_patterns),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 4.dp),
+        StatsSectionHeader(
+            title = stringResource(R.string.stats_listening_patterns),
+            supportingText = "TELEMETRY",
         )
         BoxWithConstraints {
             if (maxWidth >= 720.dp && daySlots.isNotEmpty() && hourSlots.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ListeningByDayChart(
                         slots = daySlots,
                         currentDayOfWeek = currentDayOfWeek,
@@ -772,7 +754,7 @@ private fun StatsListeningPatterns(
                     )
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (daySlots.isNotEmpty()) {
                         ListeningByDayChart(
                             slots = daySlots,
@@ -799,99 +781,164 @@ private fun StatsSectionHeader(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 10.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            text = title.uppercase(),
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 16.sp,
+            letterSpacing = 1.sp,
+            color = WatchDogsTokens.HudWhite,
         )
         Text(
             text = supportingText,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            color = WatchDogsTokens.CtOsCyan,
         )
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RankedSongItem(
     song: SongWithStats,
     rank: Int,
-    count: Int,
     isActive: Boolean,
     isPlaying: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rowShapes = ListItemDefaults.segmentedShapes(index = rank - 1, count = count)
-    val click = remember(song.id, onClick) { onClick }
-    val longClick = remember(song.id, onLongClick) { onLongClick }
+    val borderColor = if (isActive) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderStroke
+    val fillColor = if (isActive) WatchDogsTokens.PanelElevatedFill else WatchDogsTokens.PanelFill
 
-    SegmentedListItem(
-        onClick = click,
-        onLongClick = longClick,
-        shapes = rowShapes,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 1.dp),
-        colors =
-            ListItemDefaults.segmentedColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-        leadingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = rank.toString(),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color =
-                        if (rank <= 3) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.width(24.dp),
-                )
-                ItemThumbnail(
-                    thumbnailUrl = song.thumbnailUrl,
-                    isActive = isActive,
-                    isPlaying = isPlaying,
-                    shape = MaterialTheme.shapes.small,
-                    maxSizePx = 200,
-                    modifier = Modifier.size(56.dp),
-                )
-            }
-        },
-        supportingContent = {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 58.dp)
+            .background(fillColor)
+            .border(WatchDogsTokens.PanelBorderWidth, borderColor)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "#${rank.toString().padStart(2, '0')}",
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            color = if (rank <= 3 || isActive) WatchDogsTokens.CtOsCyan else WatchDogsTokens.OnSurfaceMuted,
+            modifier = Modifier.width(30.dp),
+        )
+        HighResArtworkImage(
+            model = song.thumbnailUrl,
+            contentDescription = song.title,
+            modifier = Modifier
+                .size(44.dp)
+                .border(1.dp, borderColor),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(
-                text =
-                    joinByBullet(
-                        pluralStringResource(
-                            R.plurals.n_time,
-                            song.songCountListened,
-                            song.songCountListened,
-                        ),
-                        makeTimeString(song.timeListened),
-                    ),
+                text = song.title,
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                color = if (isActive) WatchDogsTokens.CtOsCyan else WatchDogsTokens.HudWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        },
+            Text(
+                text = joinByBullet(
+                    pluralStringResource(R.plurals.n_time, song.songCountListened, song.songCountListened),
+                    makeTimeString(song.timeListened),
+                ).uppercase(),
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                color = WatchDogsTokens.OnSurfaceMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (isActive && isPlaying) {
+            Text(
+                text = "LIVE",
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 9.sp,
+                color = WatchDogsTokens.CtOsCyan,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatsMediaCard(
+    title: String,
+    subtitle: String,
+    badge: String,
+    thumbnailUrl: String?,
+    isActive: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val borderColor = if (isActive) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderStroke
+    Column(
+        modifier = modifier
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, borderColor)
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(136.dp)
+                .border(1.dp, borderColor),
+        ) {
+            HighResArtworkImage(
+                model = thumbnailUrl,
+                contentDescription = title,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Text(
+                text = badge,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 9.sp,
+                color = WatchDogsTokens.CtOsCyan,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .background(WatchDogsTokens.PanelFill.copy(alpha = 0.88f))
+                    .padding(horizontal = 5.dp, vertical = 2.dp),
+            )
+        }
         Text(
-            text = song.title,
+            text = title,
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            color = if (isActive) WatchDogsTokens.CtOsCyan else WatchDogsTokens.HudWhite,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = subtitle.uppercase(),
+            fontFamily = FontFamily.Monospace,
+            fontSize = 9.sp,
+            color = WatchDogsTokens.OnSurfaceMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -905,54 +952,71 @@ private fun StatsYearPickerDialog(
     onSelectYear: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(WatchDogsTokens.PanelFill)
+                .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(
-                text = stringResource(R.string.year_in_music),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                text = stringResource(R.string.year_in_music).uppercase(),
+                fontFamily = BarlowCondensedFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
+                letterSpacing = 1.sp,
+                color = WatchDogsTokens.HudWhite,
             )
-        },
-        text = {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(
                     items = availableYears,
                     key = { year -> year },
                     contentType = { "year_chip" },
                 ) { year ->
                     val isSelected = year == selectedYear
+                    Box(
+                        modifier = Modifier
+                            .background(if (isSelected) WatchDogsTokens.CtOsCyan else WatchDogsTokens.PanelElevatedFill)
+                            .border(
+                                WatchDogsTokens.PanelBorderWidth,
+                                if (isSelected) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderStroke,
+                            )
+                            .clickable { onSelectYear(year) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            text = year.toString(),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = if (isSelected) WatchDogsTokens.CtOsCyanInk else WatchDogsTokens.HudWhite,
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+                        .clickable(onClick = onDismiss)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
                     Text(
-                        text = year.toString(),
-                        modifier =
-                            Modifier
-                                .clip(RoundedCornerShape(0.dp))
-                                .background(
-                                    if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                                    },
-                                ).clickable { onSelectYear(year) }
-                                .padding(horizontal = 20.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.titleMedium,
+                        text = stringResource(R.string.dismiss).uppercase(),
+                        fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        color =
-                            if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
+                        fontSize = 10.sp,
+                        color = WatchDogsTokens.OnSurfaceMuted,
                     )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.dismiss))
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -962,64 +1026,61 @@ private fun StatsSummarySection(
 ) {
     if (summary.totalPlayCount == 0) return
 
-    Surface(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+            .padding(12.dp),
     ) {
-        BoxWithConstraints(modifier = Modifier.padding(20.dp)) {
-            val expanded = maxWidth >= 680.dp
-            if (expanded) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        val expanded = maxWidth >= 680.dp
+        if (expanded) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StatsListeningTimeHero(
+                    summary = summary,
+                    modifier = Modifier.weight(1.2f),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    StatsListeningTimeHero(
-                        summary = summary,
-                        modifier = Modifier.weight(1.2f),
+                    StatMetricCard(
+                        label = stringResource(R.string.stats_total_plays),
+                        value = summary.totalPlayCount.toString(),
                     )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        StatMetricCard(
-                            label = stringResource(R.string.stats_total_plays),
-                            value = summary.totalPlayCount.toString(),
-                        )
-                        StatMetricCard(
-                            label = stringResource(R.string.stats_unique_songs),
-                            value = summary.uniqueSongsCount.toString(),
-                        )
-                        StatMetricCard(
-                            label = stringResource(R.string.stats_unique_artists),
-                            value = summary.uniqueArtistsCount.toString(),
-                        )
-                    }
+                    StatMetricCard(
+                        label = stringResource(R.string.stats_unique_songs),
+                        value = summary.uniqueSongsCount.toString(),
+                    )
+                    StatMetricCard(
+                        label = stringResource(R.string.stats_unique_artists),
+                        value = summary.uniqueArtistsCount.toString(),
+                    )
                 }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    StatsListeningTimeHero(summary = summary)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatMetricCard(
-                            label = stringResource(R.string.stats_total_plays),
-                            value = summary.totalPlayCount.toString(),
-                            modifier = Modifier.weight(1f),
-                        )
-                        StatMetricCard(
-                            label = stringResource(R.string.stats_unique_songs),
-                            value = summary.uniqueSongsCount.toString(),
-                            modifier = Modifier.weight(1f),
-                        )
-                        StatMetricCard(
-                            label = stringResource(R.string.stats_unique_artists),
-                            value = summary.uniqueArtistsCount.toString(),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatsListeningTimeHero(summary = summary)
+                HorizontalDivider(color = WatchDogsTokens.BorderStroke)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatMetricCard(
+                        label = stringResource(R.string.stats_total_plays),
+                        value = summary.totalPlayCount.toString(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatMetricCard(
+                        label = stringResource(R.string.stats_unique_songs),
+                        value = summary.uniqueSongsCount.toString(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatMetricCard(
+                        label = stringResource(R.string.stats_unique_artists),
+                        value = summary.uniqueArtistsCount.toString(),
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
@@ -1031,27 +1092,27 @@ private fun StatsListeningTimeHero(
     summary: ListeningSummary,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer,
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(WatchDogsTokens.PanelElevatedFill)
+            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.stats_total_time_listened),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            Text(
-                text = makeTimeString(summary.totalTimeListened) ?: "-",
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
+        Text(
+            text = stringResource(R.string.stats_total_time_listened).uppercase(),
+            fontFamily = FontFamily.Monospace,
+            fontSize = 10.sp,
+            color = WatchDogsTokens.CtOsCyan,
+        )
+        Text(
+            text = makeTimeString(summary.totalTimeListened) ?: "-",
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 30.sp,
+            color = WatchDogsTokens.HudWhite,
+        )
     }
 }
 
@@ -1067,16 +1128,20 @@ private fun StatMetricCard(
     ) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 22.sp,
+            color = WatchDogsTokens.CtOsCyan,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = label.uppercase(),
+            fontFamily = FontFamily.Monospace,
+            fontSize = 9.sp,
+            color = WatchDogsTokens.OnSurfaceMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1092,21 +1157,15 @@ private fun StatsHighlightsSection(
     if (topArtist == null && topSong == null) return
 
     Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (topArtist != null) {
             StatsHighlightCard(
                 title = stringResource(R.string.stats_favourite_artist),
                 mainText = topArtist.artist.name,
-                subText = "${topArtist.songCount} ${stringResource(
-                    R.string.songs,
-                ).lowercase()} • ${makeTimeString(topArtist.timeListened?.toLong())}",
+                subText = "${topArtist.songCount} ${stringResource(R.string.songs).lowercase()} • ${makeTimeString(topArtist.timeListened?.toLong())}",
                 imageUrl = topArtist.artist.thumbnailUrl,
-                useCircleShape = true,
                 onClick = { navController.navigateToArtist(topArtist.id) },
             )
         }
@@ -1114,13 +1173,8 @@ private fun StatsHighlightsSection(
             StatsHighlightCard(
                 title = stringResource(R.string.stats_favourite_song),
                 mainText = topSong.title,
-                subText = "${pluralStringResource(
-                    R.plurals.n_time,
-                    topSong.songCountListened,
-                    topSong.songCountListened,
-                )} • ${makeTimeString(topSong.timeListened)}",
+                subText = "${pluralStringResource(R.plurals.n_time, topSong.songCountListened, topSong.songCountListened)} • ${makeTimeString(topSong.timeListened)}",
                 imageUrl = topSong.thumbnailUrl,
-                useCircleShape = false,
                 onClick = {},
             )
         }
@@ -1133,51 +1187,53 @@ private fun StatsHighlightCard(
     mainText: String,
     subText: String,
     imageUrl: String?,
-    useCircleShape: Boolean,
     onClick: () -> Unit,
 ) {
-    ElevatedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.elevatedCardColors(),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .padding(16.dp)
-                    .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        HighResArtworkImage(
+            model = imageUrl,
+            contentDescription = mainText,
+            modifier = Modifier
+                .size(64.dp)
+                .border(1.dp, WatchDogsTokens.CtOsCyan),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier
-                        .size(80.dp)
-                        .clip(if (useCircleShape) CircleShape else MaterialTheme.shapes.medium),
+            Text(
+                text = title.uppercase(),
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 9.sp,
+                color = WatchDogsTokens.CtOsCyan,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = mainText,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = mainText,
+                fontFamily = BarlowCondensedFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = WatchDogsTokens.HudWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subText.uppercase(),
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                color = WatchDogsTokens.OnSurfaceMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -1189,10 +1245,9 @@ private fun SegmentedArtistChart(
     modifier: Modifier = Modifier,
 ) {
     val visibleArtistTime = remember(artists) { artists.sumOf { it.timeListened?.toLong() ?: 0L } }
-    val displayTotalTime =
-        remember(totalTimeListened, visibleArtistTime) {
-            totalTimeListened.takeIf { it > 0L } ?: visibleArtistTime
-        }
+    val displayTotalTime = remember(totalTimeListened, visibleArtistTime) {
+        totalTimeListened.takeIf { it > 0L } ?: visibleArtistTime
+    }
     if (visibleArtistTime == 0L) return
 
     val segmentData =
@@ -1216,120 +1271,109 @@ private fun SegmentedArtistChart(
                 val remainderSweep = (360f - retainedSweep).coerceAtLeast(0f)
                 val completedSegments =
                     retainedSegments.map { (artist, sweep) ->
-                        artist to
-                            if (artist.id == topArtistId) {
-                                sweep + remainderSweep
-                            } else {
-                                sweep
-                            }
+                        artist to if (artist.id == topArtistId) sweep + remainderSweep else sweep
                     }
 
                 var startAngle = -90f
                 completedSegments.map { (artist, sweep) ->
-                    Triple(artist, startAngle, sweep).also {
-                        startAngle += sweep
-                    }
+                    Triple(artist, startAngle, sweep).also { startAngle += sweep }
                 }
             }
         }
 
-    val primaryColor = MaterialTheme.colorScheme.primary
     val segmentColors =
-        remember(primaryColor, segmentData.size) {
+        remember(segmentData.size) {
             createDistinctArtistColors(
-                seedColor = primaryColor,
+                seedColor = WatchDogsTokens.CtOsCyan,
                 count = segmentData.size,
             )
         }
 
-    ElevatedCard(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.elevatedCardColors(),
+    Row(
+        modifier = modifier
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(
+        Box(
             modifier =
                 Modifier
-                    .padding(20.dp)
-                    .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(140.dp)
-                        .drawWithCache {
-                            val strokeWidth = size.width * 0.18f
-                            val inset = strokeWidth / 2f
-                            val arcRect =
-                                Rect(
-                                    left = inset,
-                                    top = inset,
-                                    right = size.width - inset,
-                                    bottom = size.height - inset,
+                    .size(120.dp)
+                    .drawWithCache {
+                        val strokeWidth = size.width * 0.18f
+                        val inset = strokeWidth / 2f
+                        val arcRect =
+                            Rect(
+                                left = inset,
+                                top = inset,
+                                right = size.width - inset,
+                                bottom = size.height - inset,
+                            )
+                        onDrawBehind {
+                            segmentData.forEachIndexed { i, (_, startAngle, sweep) ->
+                                val gapDeg = if (segmentData.size > 1) 2f else 0f
+                                drawArc(
+                                    color = segmentColors[i % segmentColors.size],
+                                    startAngle = startAngle + gapDeg / 2f,
+                                    sweepAngle = (sweep - gapDeg).coerceAtLeast(0f),
+                                    useCenter = false,
+                                    topLeft = arcRect.topLeft,
+                                    size = Size(arcRect.width, arcRect.height),
+                                    style = Stroke(width = strokeWidth, cap = StrokeCap.Butt),
                                 )
-                            onDrawBehind {
-                                segmentData.forEachIndexed { i, (_, startAngle, sweep) ->
-                                    val gapDeg = if (segmentData.size > 1) 2f else 0f
-                                    drawArc(
-                                        color = segmentColors[i % segmentColors.size],
-                                        startAngle = startAngle + gapDeg / 2f,
-                                        sweepAngle = (sweep - gapDeg).coerceAtLeast(0f),
-                                        useCenter = false,
-                                        topLeft = arcRect.topLeft,
-                                        size = Size(arcRect.width, arcRect.height),
-                                        style = Stroke(width = strokeWidth, cap = StrokeCap.Butt),
-                                    )
-                                }
                             }
-                        },
-            )
+                        }
+                    },
+        )
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                segmentData.forEachIndexed { i, (artist, _, sweep) ->
-                    val percentage = (sweep / 360f * 100).toInt()
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(segmentColors[i % segmentColors.size]),
-                        )
-                        Text(
-                            text = artist.artist.name,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = "$percentage%",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            segmentData.forEachIndexed { i, (artist, _, sweep) ->
+                val percentage = (sweep / 360f * 100).toInt()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(segmentColors[i % segmentColors.size]),
+                    )
+                    Text(
+                        text = artist.artist.name,
+                        fontFamily = InterFontFamily,
+                        fontSize = 11.sp,
+                        color = WatchDogsTokens.HudWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "$percentage%",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        color = WatchDogsTokens.OnSurfaceMuted,
+                    )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = makeTimeString(displayTotalTime) ?: "-",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = stringResource(R.string.stats_total_time_listened),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = makeTimeString(displayTotalTime) ?: "-",
+                fontFamily = BarlowCondensedFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = WatchDogsTokens.CtOsCyan,
+            )
+            Text(
+                text = stringResource(R.string.stats_total_time_listened).uppercase(),
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp,
+                color = WatchDogsTokens.OnSurfaceMuted,
+            )
         }
     }
 }
@@ -1373,63 +1417,60 @@ private fun ListeningByDayChart(
         )
     val slotMap = remember(slots) { slots.associateBy { it.slot } }
     val maxTime = remember(slots) { slots.maxOfOrNull { it.timeListened } ?: 1L }
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val containerColor = MaterialTheme.colorScheme.secondaryContainer
 
-    ElevatedCard(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.elevatedCardColors(),
+    Column(
+        modifier = modifier
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+            .padding(12.dp),
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = stringResource(R.string.stats_listening_by_day),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.secondary,
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                for (day in 0..6) {
-                    val time = slotMap[day]?.timeListened ?: 0L
-                    val fraction = time.toFloat() / maxTime
-                    val barColor = if (day == currentDayOfWeek) primaryColor else containerColor
-                    val animatedFraction by animateFloatAsState(
-                        targetValue = fraction,
-                        animationSpec = tween(400),
-                        label = "bar_$day",
-                    )
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.weight(1f),
+        Text(
+            text = stringResource(R.string.stats_listening_by_day).uppercase(),
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            color = WatchDogsTokens.DedSecMint,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            for (day in 0..6) {
+                val time = slotMap[day]?.timeListened ?: 0L
+                val fraction = time.toFloat() / maxTime
+                val barColor = if (day == currentDayOfWeek) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderSubtle
+                val animatedFraction by animateFloatAsState(
+                    targetValue = fraction,
+                    animationSpec = tween(400),
+                    label = "bar_$day",
+                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(20.dp)
+                            .height(72.dp),
+                        contentAlignment = Alignment.BottomCenter,
                     ) {
                         Box(
-                            modifier =
-                                Modifier
-                                    .width(24.dp)
-                                    .height(80.dp),
-                            contentAlignment = Alignment.BottomCenter,
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .width(24.dp)
-                                        .height((80 * animatedFraction).dp.coerceAtLeast(2.dp))
-                                        .clip(RoundedCornerShape(0.dp))
-                                        .background(barColor),
-                            )
-                        }
-                        Text(
-                            text = stringResource(dayLabels[day]),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (day == currentDayOfWeek) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = if (day == currentDayOfWeek) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier
+                                .width(20.dp)
+                                .height((72 * animatedFraction).dp.coerceAtLeast(2.dp))
+                                .background(barColor),
                         )
                     }
+                    Text(
+                        text = stringResource(dayLabels[day]).uppercase(),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp,
+                        color = if (day == currentDayOfWeek) WatchDogsTokens.CtOsCyan else WatchDogsTokens.OnSurfaceMuted,
+                        fontWeight = if (day == currentDayOfWeek) FontWeight.Bold else FontWeight.Normal,
+                    )
                 }
             }
         }
@@ -1444,8 +1485,6 @@ private fun ListeningByHourChart(
     val slotMap = remember(slots) { slots.associateBy { it.slot } }
     val maxTime = remember(slots) { slots.maxOfOrNull { it.timeListened } ?: 1L }
     val peakSlot = remember(slots) { slots.maxByOrNull { it.timeListened }?.slot }
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val containerColor = MaterialTheme.colorScheme.primaryContainer
 
     val peakLabel =
         remember(peakSlot) {
@@ -1460,76 +1499,76 @@ private fun ListeningByHourChart(
             }
         }
 
-    ElevatedCard(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.elevatedCardColors(),
+    Column(
+        modifier = modifier
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+            .padding(12.dp),
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.stats_listening_by_hour).uppercase(),
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                color = WatchDogsTokens.DedSecMint,
+            )
+            if (peakLabel != null) {
                 Text(
-                    text = stringResource(R.string.stats_listening_by_hour),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.secondary,
+                    text = stringResource(R.string.stats_peak_hour, peakLabel).uppercase(),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 9.sp,
+                    color = WatchDogsTokens.CtOsCyan,
                 )
-                if (peakLabel != null) {
-                    Text(
-                        text = stringResource(R.string.stats_peak_hour, peakLabel),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = primaryColor,
-                    )
-                }
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                for (hour in 0..23) {
-                    val time = slotMap[hour]?.timeListened ?: 0L
-                    val fraction = time.toFloat() / maxTime
-                    val isPeak = hour == peakSlot
-                    val barColor = if (isPeak) primaryColor else containerColor.copy(alpha = 0.6f + fraction * 0.4f)
-                    val animatedFraction by animateFloatAsState(
-                        targetValue = fraction,
-                        animationSpec = tween(400),
-                        label = "hour_$hour",
-                    )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            for (hour in 0..23) {
+                val time = slotMap[hour]?.timeListened ?: 0L
+                val fraction = time.toFloat() / maxTime
+                val isPeak = hour == peakSlot
+                val barColor = if (isPeak) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderSubtle.copy(alpha = 0.5f + fraction * 0.5f)
+                val animatedFraction by animateFloatAsState(
+                    targetValue = fraction,
+                    animationSpec = tween(400),
+                    label = "hour_$hour",
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
                     Box(
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                        contentAlignment = Alignment.BottomCenter,
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height((48 * animatedFraction).dp.coerceAtLeast(2.dp))
-                                    .clip(RoundedCornerShape(0.dp))
-                                    .background(barColor),
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                timeLabels.forEach { label ->
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height((48 * animatedFraction).dp.coerceAtLeast(2.dp))
+                            .background(barColor),
                     )
                 }
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            timeLabels.forEach { label ->
+                Text(
+                    text = label.uppercase(),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 9.sp,
+                    color = WatchDogsTokens.OnSurfaceMuted,
+                )
             }
         }
     }

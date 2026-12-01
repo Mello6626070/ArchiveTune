@@ -11,9 +11,11 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -35,6 +37,10 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import moe.rukamori.archivetune.R
 
 class PlaybackDeckWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
@@ -60,46 +66,74 @@ private fun PlaybackDeckContent(context: Context) {
 
     WidgetTheme(state.dominantColor) { palette ->
         Box(
-            modifier = GlanceModifier.fillMaxSize().background(palette.surface)
-                .cornerRadius(28.dp).clickable(openArchiveTuneAction(context))
-                .padding(if (size.width < 200.dp) 8.dp else 12.dp),
+            modifier =
+                GlanceModifier
+                    .fillMaxSize()
+                    .background(ImageProvider(R.drawable.widget_watchdogs_panel_bg))
+                    .cornerRadius(2.dp)
+                    .clickable(openArchiveTuneAction(context))
+                    .padding(if (size.width < 200.dp) 8.dp else 10.dp),
         ) {
             when {
                 wide -> {
-                    val recordSize = minOf(size.height - 24.dp, size.width * 0.42f, size.width - 184.dp)
+                    val radarSize = minOf(size.height - 20.dp, size.width * 0.40f, size.width - 184.dp)
                     Row(
                         modifier = GlanceModifier.fillMaxSize(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        DeckRecord(state, palette, context, recordSize)
-                        Spacer(GlanceModifier.width(16.dp))
+                        CtosRadarNode(state, palette, context, radarSize)
+                        Spacer(GlanceModifier.width(12.dp))
                         Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
+                            Text(
+                                text = if (state.isPlaying) "SIGNAL // LOCKED" else "SIGNAL // STANDBY",
+                                style =
+                                    TextStyle(
+                                        color = if (state.isPlaying) palette.secondary else palette.primary,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                maxLines = 1,
+                            )
+                            Spacer(GlanceModifier.height(4.dp))
                             WidgetTrackInfo(
-                                state, palette, GlanceModifier.defaultWeight().fillMaxWidth(),
-                                titleSize = 22,
+                                state = state,
+                                palette = palette,
+                                modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
+                                titleSize = 18,
                                 titleLines = if (size.height >= 176.dp + 56.dp * textScale) 2 else 1,
                             )
                             if (state.isAvailable) {
                                 WidgetPlaybackProgress(state, palette)
-                                Spacer(GlanceModifier.height(12.dp))
+                                Spacer(GlanceModifier.height(10.dp))
                                 WidgetTransportControls(state, palette, context, GlanceModifier.fillMaxWidth())
                             }
                         }
                     }
                 }
                 stacked -> {
-                    val recordSize = minOf(size.width - 24.dp, size.height - (96.dp + 48.dp * textScale))
+                    val radarSize = minOf(size.width - 24.dp, size.height - (112.dp + 48.dp * textScale))
                     Column(
                         modifier = GlanceModifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
-                            DeckRecord(state, palette, context, recordSize)
+                            CtosRadarNode(state, palette, context, radarSize)
                         }
-                        Spacer(GlanceModifier.height(8.dp))
+                        Spacer(GlanceModifier.height(6.dp))
+                        Text(
+                            text = if (state.isPlaying) "SIGNAL // LOCKED" else "SIGNAL // STANDBY",
+                            style =
+                                TextStyle(
+                                    color = if (state.isPlaying) palette.secondary else palette.primary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            maxLines = 1,
+                        )
+                        Spacer(GlanceModifier.height(2.dp))
                         WidgetTrackInfo(state, palette, GlanceModifier.fillMaxWidth())
                         if (state.isAvailable) {
-                            Spacer(GlanceModifier.height(8.dp))
+                            Spacer(GlanceModifier.height(6.dp))
                             WidgetPlaybackProgress(state, palette)
                             Spacer(GlanceModifier.height(8.dp))
                             WidgetTransportControls(state, palette, context, GlanceModifier.fillMaxWidth())
@@ -107,31 +141,45 @@ private fun PlaybackDeckContent(context: Context) {
                     }
                 }
                 else -> {
-                    val recordSize = minOf(80.dp, size.height - 24.dp, (size.width - 36.dp) * 0.45f)
-                        .coerceAtLeast(48.dp)
+                    val radarSize =
+                        minOf(76.dp, size.height - 20.dp, (size.width - 32.dp) * 0.45f)
+                            .coerceAtLeast(48.dp)
                     Row(
                         modifier = GlanceModifier.fillMaxSize(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(modifier = GlanceModifier.size(recordSize), contentAlignment = Alignment.Center) {
-                            DeckRecord(state, palette, context, recordSize)
+                        Box(modifier = GlanceModifier.size(radarSize), contentAlignment = Alignment.Center) {
+                            CtosRadarNode(state, palette, context, radarSize)
                             if (state.isAvailable) {
-                                WidgetPlayPauseButton(state, palette, context)
+                                WidgetPlayPauseButton(state, palette, context, modifier = GlanceModifier.size(34.dp))
                             }
                         }
-                        Spacer(GlanceModifier.width(12.dp))
+                        Spacer(GlanceModifier.width(10.dp))
                         Column(modifier = GlanceModifier.defaultWeight()) {
+                            Text(
+                                text = if (state.isPlaying) "SIGNAL // LOCKED" else "SIGNAL // STANDBY",
+                                style =
+                                    TextStyle(
+                                        color = if (state.isPlaying) palette.secondary else palette.primary,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                maxLines = 1,
+                            )
                             WidgetTrackInfo(
-                                state, palette, titleSize = 14,
+                                state = state,
+                                palette = palette,
+                                titleSize = 14,
                                 showArtist = size.height - 24.dp >= 40.dp * textScale,
                             )
                             if (state.isAvailable && size.height >= 136.dp + 24.dp * textScale &&
-                                size.width - recordSize - 36.dp >= 96.dp
+                                size.width - radarSize - 32.dp >= 96.dp
                             ) {
-                                Spacer(GlanceModifier.height(8.dp))
+                                Spacer(GlanceModifier.height(6.dp))
                                 Row(modifier = GlanceModifier.fillMaxWidth()) {
-                                    WidgetSkipButton(false, palette, context, GlanceModifier.defaultWeight().height(48.dp))
-                                    WidgetSkipButton(true, palette, context, GlanceModifier.defaultWeight().height(48.dp))
+                                    WidgetSkipButton(false, palette, context, GlanceModifier.defaultWeight().height(40.dp))
+                                    Spacer(GlanceModifier.width(6.dp))
+                                    WidgetSkipButton(true, palette, context, GlanceModifier.defaultWeight().height(40.dp))
                                 }
                             }
                         }
@@ -143,24 +191,21 @@ private fun PlaybackDeckContent(context: Context) {
 }
 
 @Composable
-private fun DeckRecord(
+private fun CtosRadarNode(
     state: WidgetPlaybackState,
     palette: WidgetPalette,
     context: Context,
     diameter: Dp,
 ) {
-    Box(
-        modifier = GlanceModifier.size(diameter).background(palette.secondaryContainer)
-            .cornerRadius(diameter / 2).padding(4.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        WidgetArtwork(
-            artPath = state.artPath, context = context, contentDescription = null,
-            targetSize = diameter - 8.dp, cornerRadius = (diameter - 8.dp) / 2,
-            palette = palette, modifier = GlanceModifier.fillMaxSize(), circular = true,
-        )
-        Box(
-            modifier = GlanceModifier.size(16.dp).background(palette.surface).cornerRadius(8.dp),
-        ) {}
-    }
+    WidgetArtwork(
+        artPath = state.artPath,
+        context = context,
+        contentDescription = null,
+        targetSize = diameter,
+        cornerRadius = 0.dp,
+        palette = palette,
+        circular = true,
+        frameStyle = FrameStyle.CTOS_RADAR,
+        modifier = GlanceModifier.size(diameter),
+    )
 }

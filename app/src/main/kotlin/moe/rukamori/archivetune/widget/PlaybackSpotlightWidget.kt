@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -34,6 +35,7 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import moe.rukamori.archivetune.R
 
 class PlaybackSpotlightWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
@@ -60,55 +62,92 @@ private fun PlaybackSpotlightContent(context: Context) {
 
     WidgetTheme(state.dominantColor) { palette ->
         Box(
-            modifier = GlanceModifier.fillMaxSize().background(palette.surface)
-                .cornerRadius(28.dp).clickable(openArchiveTuneAction(context)),
+            modifier =
+                GlanceModifier
+                    .fillMaxSize()
+                    .background(ImageProvider(R.drawable.widget_watchdogs_panel_bg))
+                    .cornerRadius(2.dp)
+                    .clickable(openArchiveTuneAction(context)),
         ) {
             WidgetArtwork(
-                artPath = state.artPath, context = context, contentDescription = null,
-                targetSize = maxOf(size.width, size.height), cornerRadius = 28.dp,
-                palette = palette, modifier = GlanceModifier.fillMaxSize(),
+                artPath = state.artPath,
+                context = context,
+                contentDescription = null,
+                targetSize = maxOf(size.width, size.height),
+                cornerRadius = 0.dp,
+                palette = palette,
+                frameStyle = FrameStyle.SCOUTX_SQUARE,
+                modifier = GlanceModifier.fillMaxSize(),
             )
+            Box(
+                modifier = GlanceModifier.fillMaxSize().padding(6.dp),
+                contentAlignment = Alignment.TopStart,
+            ) {
+                Text(
+                    text = "[CAM // AUDIO_FEED]",
+                    modifier =
+                        GlanceModifier
+                            .background(palette.artworkFallback)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    style =
+                        TextStyle(
+                            color = palette.primary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    maxLines = 1,
+                )
+            }
             Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
                 if (showTitle) {
                     Column(
-                        modifier = GlanceModifier.fillMaxWidth().background(palette.surface).padding(12.dp),
+                        modifier = GlanceModifier.fillMaxWidth().background(palette.surface),
                     ) {
-                        Text(
-                            text = state.title,
-                            style = TextStyle(
-                                color = palette.onSurface,
-                                fontSize = if (size.width >= 240.dp) 22.sp else 16.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            maxLines = if (size.height >= 240.dp + 48.dp * textScale) 2 else 1,
-                        )
-                        if (showArtist) {
-                            Spacer(GlanceModifier.height(2.dp))
+                        Box(
+                            modifier = GlanceModifier.fillMaxWidth().height(2.dp).background(palette.primary),
+                        ) {}
+                        Column(modifier = GlanceModifier.fillMaxWidth().padding(10.dp)) {
                             Text(
-                                text = state.artist,
-                                style = TextStyle(color = palette.onSurfaceVariant, fontSize = 12.sp),
-                                maxLines = 1,
+                                text = state.title,
+                                style =
+                                    TextStyle(
+                                        color = palette.onSurface,
+                                        fontSize = if (size.width >= 240.dp) 18.sp else 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                maxLines = if (size.height >= 240.dp + 48.dp * textScale) 2 else 1,
                             )
-                        }
-                        if (state.isAvailable) {
-                            Spacer(GlanceModifier.height(8.dp))
-                            WidgetPlaybackProgress(state, palette)
-                            Spacer(GlanceModifier.height(8.dp))
-                            if (showControls) {
-                                WidgetTransportControls(state, palette, context, GlanceModifier.fillMaxWidth())
-                            } else {
-                                WidgetPlayPauseButton(state, palette, context, cornerRadius = 12.dp)
+                            if (showArtist) {
+                                Spacer(GlanceModifier.height(2.dp))
+                                Text(
+                                    text = state.artist,
+                                    style = TextStyle(color = palette.onSurfaceVariant, fontSize = 11.sp),
+                                    maxLines = 1,
+                                )
+                            }
+                            if (state.isAvailable) {
+                                Spacer(GlanceModifier.height(6.dp))
+                                WidgetPlaybackProgress(state, palette)
+                                Spacer(GlanceModifier.height(8.dp))
+                                if (showControls) {
+                                    WidgetTransportControls(state, palette, context, GlanceModifier.fillMaxWidth())
+                                } else {
+                                    WidgetPlayPauseButton(state, palette, context)
+                                }
                             }
                         }
                     }
                 } else {
-                    Box(modifier = GlanceModifier.padding(8.dp)) {
+                    Box(modifier = GlanceModifier.padding(6.dp)) {
                         if (state.isAvailable) {
-                            WidgetPlayPauseButton(state, palette, context, cornerRadius = 12.dp)
+                            WidgetPlayPauseButton(state, palette, context)
                         } else {
                             Text(
                                 text = state.title,
-                                modifier = GlanceModifier.background(palette.surface).cornerRadius(8.dp).padding(8.dp),
+                                modifier =
+                                    GlanceModifier
+                                        .background(palette.surface)
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
                                 style = TextStyle(color = palette.onSurface, fontSize = 12.sp),
                                 maxLines = 1,
                             )

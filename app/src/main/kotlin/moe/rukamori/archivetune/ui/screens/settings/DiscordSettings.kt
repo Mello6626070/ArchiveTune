@@ -316,12 +316,12 @@ fun DiscordSettings(navController: NavController) {
     val (button2Label) =
         rememberPreference(
             key = DiscordActivityButton2LabelKey,
-            defaultValue = "Go to ArchiveTune",
+            defaultValue = "Roci Music",
         )
     val (button2Enabled) =
         rememberPreference(
             key = DiscordActivityButton2EnabledKey,
-            defaultValue = true,
+            defaultValue = false,
         )
     val (button1UrlSource) =
         rememberPreference(
@@ -341,7 +341,7 @@ fun DiscordSettings(navController: NavController) {
     val (button2CustomUrl) =
         rememberPreference(
             key = DiscordActivityButton2CustomUrlKey,
-            defaultValue = "https://github.com/rukamori/ArchiveTune",
+            defaultValue = "",
         )
 
     val (activityType, onActivityTypeChange) =
@@ -1199,10 +1199,10 @@ fun RichPresence(
     button1Enabled: Boolean = true,
     button1UrlSource: String = "songurl",
     button1CustomUrl: String = "",
-    button2Label: String = "Go to ArchiveTune",
-    button2Enabled: Boolean = true,
+    button2Label: String = "Roci Music",
+    button2Enabled: Boolean = false,
     button2UrlSource: String = "custom",
-    button2CustomUrl: String = "https://github.com/rukamori/ArchiveTune",
+    button2CustomUrl: String = "",
     isPlaying: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -1313,7 +1313,7 @@ fun RichPresence(
                                 when (largeImageType.lowercase()) {
                                     "thumbnail" -> song?.song?.thumbnailUrl
                                     "artist" -> song?.artists?.firstOrNull()?.thumbnailUrl
-                                    "appicon" -> "https://raw.githubusercontent.com/rukamori/ArchiveTune/main/fastlane/metadata/android/en-US/images/icon.png"
+                                    "appicon" -> null
                                     "custom" -> largeImageCustomUrl.ifBlank { song?.song?.thumbnailUrl }
                                     else -> song?.song?.thumbnailUrl
                                 }
@@ -1343,7 +1343,7 @@ fun RichPresence(
                                 when (smallImageType.lowercase()) {
                                     "thumbnail" -> songThumb
                                     "artist" -> artistThumb
-                                    "appicon" -> "https://raw.githubusercontent.com/rukamori/ArchiveTune/main/fastlane/metadata/android/en-US/images/icon.png"
+                                    "appicon" -> null
                                     "custom" -> smallImageCustomUrl.takeIf { it.isNotBlank() } ?: songThumb
                                     "dontshow", "none" -> null
                                     else -> artistThumb

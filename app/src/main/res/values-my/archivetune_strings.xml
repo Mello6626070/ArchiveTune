@@ -15,7 +15,7 @@
     <string name="music_recognition_error">တစ်ခုခုမှား ယွင်းသွားသည်</string>
     <string name="music_recognition_settings">သီချင်း ရှာဖွေမှု ဆက်တင်များ</string>
     <string name="music_recognition_background_title">ရှာဖွေမှုကို နောက်ခံတွင် လုပ်နေသည်</string>
-    <string name="music_recognition_background_description">ဖွင့်ထားသည့်အခါ၊ Quick Settings tile သည် Archive Tune ကိုမဖွင့်ဘဲ ဤစက်တွင် ဖွင့်ထားသော သီချင်းကို ရှာနိုင်မည်</string>
+    <string name="music_recognition_background_description">ဖွင့်ထားသည့်အခါ၊ Quick Settings tile သည် Roci Music ကိုမဖွင့်ဘဲ ဤစက်တွင် ဖွင့်ထားသော သီချင်းကို ရှာနိုင်မည်</string>
     <string name="music_recognition_background_foss_description">FOSS ဗားရှင်းတွင် နောက်ခံ သီချင်းရှာခြင်းကို မရရှိနိုင်ပါ။ အဲ့ကိုယ်စား Quick Settings tile သည် သီချင်းခြင်းမျက်နှာပြင်ကို ဖွင့်ပေးသည်။</string>
     <string name="music_recognition_notification_channel_name">သီချင်း ရှာဖွေမှု</string>
     <string name="music_recognition_notification_channel_description">သီချင်းရှာ‌ဖွေမှု နှင့် ရလဒ်များ</string>

@@ -21,6 +21,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,6 +90,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -108,6 +110,9 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import moe.rukamori.archivetune.ui.component.IconButton as AppIconButton
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsSubScreenHeader
 import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
@@ -126,88 +131,33 @@ fun NewsScreen(
 
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val listState = rememberLazyListState()
+    val innerPadding = PaddingValues(0.dp)
 
-    Scaffold(
+    Column(
         modifier =
             Modifier
                 .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            AnimatedContent(
-                targetState = isSearchActive,
-                transitionSpec = {
-                    fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) togetherWith
-                        fadeOut(spring(stiffness = Spring.StiffnessMediumLow))
-                },
-                label = "newsTopBar",
-            ) { searching ->
-                if (searching) {
-                    SearchBar(
-                        inputField = {
-                            SearchBarDefaults.InputField(
-                                query = searchQuery,
-                                onQueryChange = { viewModel.searchQuery.value = it },
-                                onSearch = { isSearchActive = false },
-                                expanded = false,
-                                onExpandedChange = {},
-                                placeholder = {
-                                    Text(text = stringResource(R.string.news_search_placeholder))
-                                },
-                                leadingIcon = {
-                                    IconButton(
-                                        onClick = {
-                                            viewModel.searchQuery.value = ""
-                                            isSearchActive = false
-                                        },
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.arrow_back),
-                                            contentDescription = stringResource(R.string.back_button_desc),
-                                        )
-                                    }
-                                },
-                                trailingIcon =
-                                    if (searchQuery.isNotEmpty()) {
-                                        {
-                                            IconButton(
-                                                onClick = { viewModel.searchQuery.value = "" },
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.close),
-                                                    contentDescription = stringResource(R.string.close),
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        null
-                                    },
-                            )
-                        },
+                .background(WatchDogsTokens.SlateCanvas),
+    ) {
+        if (isSearchActive) {
+            SearchBar(
+                inputField = {
+                    SearchBarDefaults.InputField(
+                        query = searchQuery,
+                        onQueryChange = { viewModel.searchQuery.value = it },
+                        onSearch = { isSearchActive = false },
                         expanded = false,
                         onExpandedChange = {},
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .padding(top = 8.dp, bottom = 4.dp),
-                    ) {}
-                } else {
-                    WatchDogsTopAppBar(
-                        title = {
-                            Text(
-                                text = stringResource(R.string.news),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                            )
+                        placeholder = {
+                            Text(text = stringResource(R.string.news_search_placeholder))
                         },
-                        navigationIcon = {
-                            AppIconButton(
-                                onClick = navController::navigateUp,
-                                onLongClick = navController::backToMain,
+                        leadingIcon = {
+                            IconButton(
+                                onClick = {
+                                    viewModel.searchQuery.value = ""
+                                    isSearchActive = false
+                                },
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.arrow_back),
@@ -215,38 +165,61 @@ fun NewsScreen(
                                 )
                             }
                         },
-                        actions = {
-                            IconButton(onClick = { isSearchActive = true }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.search),
-                                    contentDescription = stringResource(R.string.search),
-                                )
-                            }
-                            IconButton(onClick = { viewModel.fetchNews() }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.sync),
-                                    contentDescription = stringResource(R.string.news_retry),
-                                )
-                            }
-                        },
-                        colors =
-                            TopAppBarDefaults.largeTopAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            ),
-                        scrollBehavior = scrollBehavior,
+                        trailingIcon =
+                            if (searchQuery.isNotEmpty()) {
+                                {
+                                    IconButton(
+                                        onClick = { viewModel.searchQuery.value = "" },
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.close),
+                                            contentDescription = stringResource(R.string.close),
+                                        )
+                                    }
+                                }
+                            } else {
+                                null
+                            },
                     )
-                }
-            }
-        },
-    ) { innerPadding ->
+                },
+                expanded = false,
+                onExpandedChange = {},
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {}
+        } else {
+            WatchDogsSubScreenHeader(
+                title = stringResource(R.string.news),
+                tag = "INTEL",
+                onBack = navController::navigateUp,
+                actions = {
+                    IconButton(onClick = { isSearchActive = true }) {
+                        Icon(
+                            painter = painterResource(R.drawable.search),
+                            contentDescription = stringResource(R.string.search),
+                            tint = WatchDogsTokens.CtOsCyan,
+                        )
+                    }
+                    IconButton(onClick = { viewModel.fetchNews() }) {
+                        Icon(
+                            painter = painterResource(R.drawable.sync),
+                            contentDescription = stringResource(R.string.news_retry),
+                            tint = WatchDogsTokens.CtOsCyan,
+                        )
+                    }
+                },
+            )
+        }
+
         AnimatedContent(
             targetState = uiState,
             transitionSpec = {
                 fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) togetherWith
                     fadeOut(spring(stiffness = Spring.StiffnessMediumLow))
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             label = "newsContent",
         ) { state ->
             when (state) {
@@ -354,57 +327,55 @@ private fun NewsListHeader(
     isSearching: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        tonalElevation = 3.dp,
-        modifier = modifier,
+    Row(
+        modifier = modifier
+            .background(WatchDogsTokens.PanelFill)
+            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan)
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(WatchDogsTokens.PanelElevatedFill)
+                .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan),
+            contentAlignment = Alignment.Center,
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f),
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(52.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.newspaper),
-                        contentDescription = null,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-            }
+            Icon(
+                painter = painterResource(R.drawable.newspaper),
+                contentDescription = null,
+                tint = WatchDogsTokens.CtOsCyan,
+                modifier = Modifier.size(22.dp),
+            )
+        }
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text =
-                        stringResource(
-                            if (isSearching) {
-                                R.string.news_search_results_title
-                            } else {
-                                R.string.news_tooltip_title
-                            },
-                        ),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = pluralStringResource(R.plurals.news_article_count, itemCount, itemCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
-                )
-            }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text =
+                    stringResource(
+                        if (isSearching) {
+                            R.string.news_search_results_title
+                        } else {
+                            R.string.news_tooltip_title
+                        },
+                    ).uppercase(),
+                fontFamily = BarlowCondensedFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
+                color = WatchDogsTokens.HudWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = pluralStringResource(R.plurals.news_article_count, itemCount, itemCount).uppercase(),
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                fontSize = 10.sp,
+                color = WatchDogsTokens.CtOsCyan,
+            )
         }
     }
 }
@@ -422,19 +393,19 @@ private fun NewsCard(
     ElevatedCard(
         onClick = { if (hasId) onNavigateToArticle() },
         enabled = hasId,
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
         colors =
             CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                containerColor = WatchDogsTokens.PanelFill,
             ),
         elevation =
             CardDefaults.elevatedCardElevation(
-                defaultElevation = 2.dp,
-                pressedElevation = 6.dp,
-                focusedElevation = 4.dp,
-                hoveredElevation = 4.dp,
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp,
+                focusedElevation = 0.dp,
+                hoveredElevation = 0.dp,
             ),
-        modifier = modifier,
+        modifier = modifier.border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
     ) {
         Column {
             if (hasImages) {

@@ -19,7 +19,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
+import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsSubScreenHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -75,6 +79,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -104,63 +109,32 @@ fun ViewNewsScreen(
 ) {
     val contentState by viewModel.contentState.collectAsStateWithLifecycle()
     val newsItem = viewModel.newsItem
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-    Scaffold(
+    Column(
         modifier =
             Modifier
                 .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            WatchDogsTopAppBar(
-                title = {
-                    Text(
-                        text = newsItem?.title ?: "",
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                navigationIcon = {
-                    AppIconButton(
-                        onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.arrow_back),
-                            contentDescription = stringResource(R.string.back_button_desc),
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.largeTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { innerPadding ->
+                .background(WatchDogsTokens.SlateCanvas),
+    ) {
+        WatchDogsSubScreenHeader(
+            title = newsItem?.title ?: stringResource(R.string.news),
+            tag = "INTEL",
+            onBack = navController::navigateUp,
+        )
+
         AnimatedContent(
             targetState = contentState,
             transitionSpec = {
                 fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) togetherWith
                     fadeOut(spring(stiffness = Spring.StiffnessMediumLow))
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             label = "viewNewsContent",
         ) { state ->
             when (state) {
                 is ViewNewsUiState.Loading -> {
                     ViewNewsLoadingState(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding),
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
 
@@ -168,10 +142,7 @@ fun ViewNewsScreen(
                     ViewNewsErrorState(
                         message = state.message,
                         onRetry = viewModel::loadContent,
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding),
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
 
@@ -179,7 +150,7 @@ fun ViewNewsScreen(
                     ViewNewsArticleContent(
                         newsItem = newsItem,
                         content = state.content,
-                        innerPadding = innerPadding,
+                        innerPadding = PaddingValues(0.dp),
                     )
                 }
             }
@@ -248,7 +219,7 @@ private fun ViewNewsArticleContent(
                         MaterialTheme.typography.bodyLarge.copy(
                             lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.2f,
                         ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = WatchDogsTokens.HudWhite,
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -439,34 +410,26 @@ private fun ViewNewsLoadingState(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
         modifier = modifier.padding(24.dp),
     ) {
-        ElevatedCard(
-            shape = MaterialTheme.shapes.extraLarge,
-            colors =
-                MaterialTheme.colorScheme.surfaceContainerHigh.let {
-                    androidx.compose.material3.CardDefaults
-                        .elevatedCardColors(containerColor = it)
-                },
-            elevation =
-                androidx.compose.material3.CardDefaults
-                    .elevatedCardElevation(defaultElevation = 6.dp),
+        Column(
+            modifier = Modifier
+                .background(WatchDogsTokens.PanelFill)
+                .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke)
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(48.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                CircularWavyProgressIndicator(
-                    modifier = Modifier.size(72.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                )
-                Text(
-                    text = stringResource(R.string.news_loading),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+            CircularWavyProgressIndicator(
+                modifier = Modifier.size(56.dp),
+                color = WatchDogsTokens.CtOsCyan,
+                trackColor = WatchDogsTokens.PanelElevatedFill,
+            )
+            Text(
+                text = stringResource(R.string.news_loading).uppercase(),
+                fontFamily = BarlowCondensedFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = WatchDogsTokens.HudWhite,
+            )
         }
     }
 }
@@ -481,84 +444,49 @@ private fun ViewNewsErrorState(
         contentAlignment = Alignment.Center,
         modifier = modifier.padding(24.dp),
     ) {
-        ElevatedCard(
-            shape = MaterialTheme.shapes.extraLarge,
-            colors =
-                MaterialTheme.colorScheme.surfaceContainerHigh.let {
-                    androidx.compose.material3.CardDefaults
-                        .elevatedCardColors(containerColor = it)
-                },
-            elevation =
-                androidx.compose.material3.CardDefaults
-                    .elevatedCardElevation(defaultElevation = 6.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 560.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 560.dp)
+                .background(WatchDogsTokens.PanelFill)
+                .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.SignalOrange)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(40.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+            Text(
+                text = stringResource(R.string.news_error_title).uppercase(),
+                fontFamily = BarlowCondensedFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
+                color = WatchDogsTokens.SignalOrange,
+            )
+            Text(
+                text = stringResource(R.string.news_error_desc),
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                fontSize = 11.sp,
+                color = WatchDogsTokens.OnSurfaceMuted,
+            )
+            if (message.isNotBlank()) {
+                Text(
+                    text = message,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    color = WatchDogsTokens.SignalOrange,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .background(WatchDogsTokens.CtOsCyan)
+                    .clickable(onClick = onRetry)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.size(88.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.info),
-                            contentDescription = null,
-                            modifier = Modifier.size(44.dp),
-                        )
-                    }
-                }
-
                 Text(
-                    text = stringResource(R.string.news_error_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text = stringResource(R.string.news_retry).uppercase(),
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    color = WatchDogsTokens.CtOsCyanInk,
                 )
-
-                Text(
-                    text = stringResource(R.string.news_error_desc),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                if (message.isNotBlank()) {
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                ElevatedButton(
-                    onClick = onRetry,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors =
-                        ButtonDefaults.elevatedButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.news_retry),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
             }
         }
     }

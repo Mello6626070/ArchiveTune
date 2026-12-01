@@ -12,6 +12,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +24,6 @@ import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,38 +49,34 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.AodClockStyle
+import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 
 @Composable
 fun AodClockWidget(
     showClock: Boolean,
     clockStyle: AodClockStyle,
     showBattery: Boolean,
-    accentColor: Color,
+    @Suppress("UNUSED_PARAMETER") accentColor: Color,
     modifier: Modifier = Modifier,
 ) {
     if (!showClock && !showBattery) return
 
     val context = LocalContext.current
-    var formattedTime by remember { mutableStateOf("") }
     var formattedDate by remember { mutableStateOf("") }
     var formattedHours by remember { mutableStateOf("") }
     var formattedMinutes by remember { mutableStateOf("") }
+    var amPmSuffix by remember { mutableStateOf("") }
     var batteryLevel by remember { mutableIntStateOf(-1) }
     var isCharging by remember { mutableStateOf(false) }
 
     fun updateClock() {
         val now = Date()
         val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
-        val timePattern = when (clockStyle) {
-            AodClockStyle.BOLD_DIGITAL -> if (is24Hour) "HH:mm" else "h:mm a"
-            AodClockStyle.MINIMAL -> if (is24Hour) "HH:mm" else "h:mm a"
-            AodClockStyle.ELEGANT_THIN -> if (is24Hour) "HH:mm" else "h:mm a"
-            AodClockStyle.PIXEL_STACKED -> if (is24Hour) "HH:mm" else "h:mm"
-        }
-        formattedTime = SimpleDateFormat(timePattern, Locale.getDefault()).format(now)
-        formattedDate = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(now)
-        formattedHours = SimpleDateFormat(if (is24Hour) "HH" else "hh", Locale.getDefault()).format(now)
-        formattedMinutes = SimpleDateFormat("mm", Locale.getDefault()).format(now)
+        formattedDate = SimpleDateFormat("EEE // MMM dd", Locale.US).format(now).uppercase(Locale.US)
+        formattedHours = SimpleDateFormat(if (is24Hour) "HH" else "hh", Locale.US).format(now)
+        formattedMinutes = SimpleDateFormat("mm", Locale.US).format(now)
+        amPmSuffix = if (is24Hour) "" else SimpleDateFormat("a", Locale.US).format(now).uppercase(Locale.US)
     }
 
     LaunchedEffect(clockStyle) {
@@ -144,63 +140,120 @@ fun AodClockWidget(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = modifier.padding(vertical = 8.dp),
+        modifier = modifier.padding(vertical = 4.dp),
     ) {
         if (showClock) {
             if (clockStyle == AodClockStyle.PIXEL_STACKED) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = formattedHours,
-                        fontSize = 64.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 60.sp,
-                        color = Color.White,
+                        fontSize = 56.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = BarlowCondensedFontFamily,
+                        lineHeight = 52.sp,
+                        color = WatchDogsTokens.HudWhite,
                         textAlign = TextAlign.Center,
                     )
                     Text(
                         text = formattedMinutes,
-                        fontSize = 64.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 60.sp,
-                        color = Color.White.copy(alpha = 0.80f),
+                        fontSize = 56.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = BarlowCondensedFontFamily,
+                        lineHeight = 52.sp,
+                        color = WatchDogsTokens.CtOsCyan,
                         textAlign = TextAlign.Center,
                     )
                 }
-            } else if (formattedTime.isNotBlank()) {
-                val (fontSize, fontWeight, fontFamily) = when (clockStyle) {
-                    AodClockStyle.BOLD_DIGITAL -> Triple(44.sp, FontWeight.Black, FontFamily.Monospace)
-                    AodClockStyle.MINIMAL -> Triple(38.sp, FontWeight.Medium, FontFamily.Default)
-                    AodClockStyle.ELEGANT_THIN -> Triple(48.sp, FontWeight.ExtraLight, FontFamily.SansSerif)
-                    AodClockStyle.PIXEL_STACKED -> Triple(44.sp, FontWeight.Bold, FontFamily.Default)
+            } else {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = formattedHours,
+                        fontSize = 56.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = BarlowCondensedFontFamily,
+                        color = WatchDogsTokens.HudWhite,
+                        letterSpacing = 2.sp,
+                    )
+                    Text(
+                        text = ":",
+                        fontSize = 52.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = BarlowCondensedFontFamily,
+                        color = WatchDogsTokens.CtOsCyan,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    Text(
+                        text = formattedMinutes,
+                        fontSize = 56.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = BarlowCondensedFontFamily,
+                        color = WatchDogsTokens.HudWhite,
+                        letterSpacing = 2.sp,
+                    )
+                    if (amPmSuffix.isNotEmpty()) {
+                        Text(
+                            text = amPmSuffix,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = BarlowCondensedFontFamily,
+                            color = WatchDogsTokens.CtOsCyan,
+                            modifier = Modifier.padding(start = 6.dp, bottom = 10.dp),
+                        )
+                    }
                 }
-
-                Text(
-                    text = formattedTime,
-                    fontSize = fontSize,
-                    fontWeight = fontWeight,
-                    fontFamily = fontFamily,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                )
             }
 
             if (formattedDate.isNotBlank()) {
-                Text(
-                    text = formattedDate,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = 0.65f),
-                    textAlign = TextAlign.Center,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier =
+                        Modifier
+                            .background(WatchDogsTokens.PanelFill)
+                            .border(1.dp, WatchDogsTokens.BorderStroke)
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                ) {
+                    Text(
+                        text = "[ $formattedDate ]",
+                        fontFamily = BarlowCondensedFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = WatchDogsTokens.CtOsCyan,
+                        letterSpacing = 1.sp,
+                    )
+                    if (showBattery && batteryLevel >= 0) {
+                        Icon(
+                            imageVector = when {
+                                isCharging -> Icons.Default.BatteryChargingFull
+                                batteryLevel >= 90 -> Icons.Default.BatteryFull
+                                else -> Icons.Default.BatteryStd
+                            },
+                            contentDescription = null,
+                            tint = if (isCharging) WatchDogsTokens.DedSecMint else WatchDogsTokens.OnSurfaceMuted,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.aod_battery_percent, batteryLevel),
+                            fontFamily = BarlowCondensedFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = if (isCharging) WatchDogsTokens.DedSecMint else WatchDogsTokens.OnSurfaceMuted,
+                        )
+                    }
+                }
             }
-        }
-
-        if (showBattery && batteryLevel >= 0) {
+        } else if (showBattery && batteryLevel >= 0) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(top = 4.dp),
+                modifier =
+                    Modifier
+                        .background(WatchDogsTokens.PanelFill)
+                        .border(1.dp, WatchDogsTokens.BorderStroke)
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
             ) {
                 Icon(
                     imageVector = when {
@@ -209,13 +262,15 @@ fun AodClockWidget(
                         else -> Icons.Default.BatteryStd
                     },
                     contentDescription = null,
-                    tint = if (isCharging) accentColor else Color.White.copy(alpha = 0.65f),
-                    modifier = Modifier.size(16.dp),
+                    tint = if (isCharging) WatchDogsTokens.DedSecMint else WatchDogsTokens.CtOsCyan,
+                    modifier = Modifier.size(14.dp),
                 )
                 Text(
                     text = stringResource(R.string.aod_battery_percent, batteryLevel),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.65f),
+                    fontFamily = BarlowCondensedFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    color = WatchDogsTokens.HudWhite,
                 )
             }
         }

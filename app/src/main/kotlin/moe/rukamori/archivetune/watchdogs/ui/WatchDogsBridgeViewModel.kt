@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.constants.AlbumSortType
 import moe.rukamori.archivetune.constants.PlaylistSortType
@@ -42,6 +44,7 @@ import moe.rukamori.archivetune.equalizer.ApplyEqualizerPresetUseCase
 import moe.rukamori.archivetune.equalizer.EqualizerConfiguration
 import moe.rukamori.archivetune.equalizer.ObserveEqualizerUseCase
 import moe.rukamori.archivetune.equalizer.UpdateEqualizerUseCase
+import moe.rukamori.archivetune.home.LoadPersonalizedQuickPicksUseCase
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.YouTube.SearchFilter.Companion.FILTER_ALBUM
 import moe.rukamori.archivetune.innertube.YouTube.SearchFilter.Companion.FILTER_ARTIST
@@ -55,6 +58,8 @@ import moe.rukamori.archivetune.innertube.models.ArtistItem
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
 import moe.rukamori.archivetune.innertube.models.PodcastItem
 import moe.rukamori.archivetune.innertube.models.SongItem
+import moe.rukamori.archivetune.innertube.pages.ChartsPage
+import moe.rukamori.archivetune.innertube.pages.MoodAndGenres
 import moe.rukamori.archivetune.localmedia.LocalSongScanConfig
 import moe.rukamori.archivetune.localmedia.ScanLocalMusicUseCase
 import moe.rukamori.archivetune.lyrics.LyricsEntry
@@ -74,6 +79,8 @@ import moe.rukamori.archivetune.musicrecognition.RecognitionPhase
 import moe.rukamori.archivetune.musicrecognition.RecognizeMusicUseCase
 import moe.rukamori.archivetune.playback.DownloadUtil
 import moe.rukamori.archivetune.playback.ExoDownloadService
+import moe.rukamori.archivetune.search.LoadSearchDiscoveryUseCase
+import moe.rukamori.archivetune.search.SearchDiscoveryUiModel
 import moe.rukamori.archivetune.utils.reportException
 import moe.rukamori.archivetune.watchdogs.data.AlbumSummary
 import moe.rukamori.archivetune.watchdogs.data.ArchiveTuneTrackMapper
@@ -94,9 +101,87 @@ import moe.rukamori.archivetune.watchdogs.ui.screens.DetailScreenState
 import moe.rukamori.archivetune.watchdogs.ui.screens.DetailTarget
 import moe.rukamori.archivetune.watchdogs.ui.screens.SearchBucketData
 import moe.rukamori.archivetune.watchdogs.ui.screens.SearchResultCategory
+import moe.rukamori.archivetune.watchdogs.ui.screens.SearchScope
 import java.io.File
 import java.time.LocalDateTime
 import javax.inject.Inject
+
+data class WatchDogsSearchDiscoveryState(
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null,
+    val moodAndGenres: List<MoodAndGenres.Item> = emptyList(),
+    val suggestedSongs: List<TrackEntity> = emptyList(),
+    val suggestedArtists: List<ArtistSummary> = emptyList(),
+    val trendingAlbums: List<AlbumSummary> = emptyList(),
+) {
+    val hasContent: Boolean
+        get() = moodAndGenres.isNotEmpty() ||
+            suggestedSongs.isNotEmpty() ||
+            suggestedArtists.isNotEmpty() ||
+            trendingAlbums.isNotEmpty()
+}
+
+fun splitChartsPageTracks(page: ChartsPage?): Pair<List<TrackEntity>, List<TrackEntity>> {
+    if (page == null) return emptyList<TrackEntity>() to emptyList()
+    val chartTracks = mutableListOf<TrackEntity>()
+    val chartVideos = mutableListOf<TrackEntity>()
+    page.sections.forEach { section ->
+        val mapped = section.items.filterIsInstance<SongItem>().map(ArchiveTuneTrackMapper::fromSongItem)
+        if (section.title == "Top music videos") {
+            chartVideos += mapped
+        } else {
+            chartTracks += mapped
+        }
+    }
+    return chartTracks.distinctBy { it.archiveId } to chartVideos.distinctBy { it.archiveId }
+}
+
+fun mergeQuerySuggestions(
+    query: String,
+    historyQueries: List<String>,
+    remoteSuggestions: List<String>,
+    maxCount: Int = 8,
+): List<String> {
+    val trimmedQuery = query.trim()
+    if (trimmedQuery.isBlank() || maxCount <= 0) return emptyList()
+
+    val seen = hashSetOf<String>()
+    val merged = mutableListOf<String>()
+
+    fun addCandidate(candidate: String) {
+        val clean = candidate.trim()
+        if (clean.isEmpty() || clean.equals(trimmedQuery, ignoreCase = true)) return
+        if (seen.add(clean.lowercase())) {
+            merged += clean
+        }
+    }
+
+    historyQueries
+        .filter { it.contains(trimmedQuery, ignoreCase = true) }
+        .forEach(::addCandidate)
+    remoteSuggestions.forEach(::addCandidate)
+
+    return merged.take(maxCount)
+}
+
+fun mapSearchDiscoveryUiModel(model: SearchDiscoveryUiModel): WatchDogsSearchDiscoveryState =
+    WatchDogsSearchDiscoveryState(
+        isLoading = false,
+        errorMessage = null,
+        moodAndGenres = model.moodAndGenres,
+        suggestedSongs = model.suggestedSongs.map(ArchiveTuneTrackMapper::fromSongItem),
+        suggestedArtists = model.suggestedArtists.map(ArchiveTuneTrackMapper::fromArtistItem),
+        trendingAlbums = model.trendingAlbums.map(ArchiveTuneTrackMapper::fromAlbumItem),
+    )
+
+fun buildForYouFeedTracks(
+    forgottenFavorites: List<TrackEntity>,
+    ytFeedTracks: List<TrackEntity>,
+    mostPlayedSongs: List<TrackEntity>,
+    allSongs: List<TrackEntity>,
+): List<TrackEntity> =
+    (forgottenFavorites + ytFeedTracks + mostPlayedSongs + allSongs)
+        .distinctBy { it.archiveId }
 
 @HiltViewModel
 class WatchDogsBridgeViewModel @Inject constructor(
@@ -110,6 +195,8 @@ class WatchDogsBridgeViewModel @Inject constructor(
     private val lyricsHelper: LyricsHelper,
     private val recognizeMusic: RecognizeMusicUseCase,
     observeRecognitionHistory: ObserveRecognitionHistoryUseCase,
+    private val loadPersonalizedQuickPicks: LoadPersonalizedQuickPicksUseCase,
+    private val loadSearchDiscoveryUseCase: LoadSearchDiscoveryUseCase,
 ) : ViewModel() {
 
     private val folderLookup = MutableStateFlow<Map<String, Pair<String, String>>>(emptyMap())
@@ -124,6 +211,30 @@ class WatchDogsBridgeViewModel @Inject constructor(
 
     private val _ytFeedPlaylists = MutableStateFlow<List<PlaylistSummary>>(emptyList())
     val ytFeedPlaylists: StateFlow<List<PlaylistSummary>> = _ytFeedPlaylists.asStateFlow()
+
+    private val _quickPickTracks = MutableStateFlow<List<TrackEntity>>(emptyList())
+    val quickPickTracks: StateFlow<List<TrackEntity>> = _quickPickTracks.asStateFlow()
+
+    private val _chartTracks = MutableStateFlow<List<TrackEntity>>(emptyList())
+    val chartTracks: StateFlow<List<TrackEntity>> = _chartTracks.asStateFlow()
+
+    private val _chartVideoTracks = MutableStateFlow<List<TrackEntity>>(emptyList())
+    val chartVideoTracks: StateFlow<List<TrackEntity>> = _chartVideoTracks.asStateFlow()
+
+    private val _newReleaseAlbums = MutableStateFlow<List<AlbumSummary>>(emptyList())
+    val newReleaseAlbums: StateFlow<List<AlbumSummary>> = _newReleaseAlbums.asStateFlow()
+
+    private val _isDiscoverLoading = MutableStateFlow(false)
+    val isDiscoverLoading: StateFlow<Boolean> = _isDiscoverLoading.asStateFlow()
+
+    private val _discoverError = MutableStateFlow<String?>(null)
+    val discoverError: StateFlow<String?> = _discoverError.asStateFlow()
+
+    private val _searchDiscoveryState = MutableStateFlow(WatchDogsSearchDiscoveryState())
+    val searchDiscoveryState: StateFlow<WatchDogsSearchDiscoveryState> = _searchDiscoveryState.asStateFlow()
+
+    private val _querySuggestions = MutableStateFlow<List<String>>(emptyList())
+    val querySuggestions: StateFlow<List<String>> = _querySuggestions.asStateFlow()
 
     private val _onlineSearchBucket = MutableStateFlow(SearchBucketData())
     val onlineSearchBucket: StateFlow<SearchBucketData> = _onlineSearchBucket.asStateFlow()
@@ -288,11 +399,37 @@ class WatchDogsBridgeViewModel @Inject constructor(
         .map { list -> list.map(ArchiveTuneTrackMapper::fromPlaylist) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private val forgottenFavoritesTracks: Flow<List<TrackEntity>> = combine(
+        database.forgottenFavorites(),
+        folderLookup,
+    ) { songs, foldersByUri ->
+        songs.map { ArchiveTuneTrackMapper.fromSong(it, foldersByUri[it.id]) }
+    }
+
+    val forYouTracks: StateFlow<List<TrackEntity>> = combine(
+        forgottenFavoritesTracks,
+        ytFeedTracks,
+        mostPlayedSongs,
+        allSongs,
+    ) { forgotten, ytFeed, mostPlayed, localAll ->
+        buildForYouFeedTracks(
+            forgottenFavorites = forgotten,
+            ytFeedTracks = ytFeed,
+            mostPlayedSongs = mostPlayed,
+            allSongs = localAll,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     private var scanJob: Job? = null
     private var searchJob: Job? = null
+    private var suggestionJob: Job? = null
+    private var discoverJob: Job? = null
+    private var searchDiscoveryJob: Job? = null
     private var recognitionJob: Job? = null
     private var detailJob: Job? = null
     private var feedLoaded = false
+    private var discoverLoaded = false
+    private var searchDiscoveryLoaded = false
 
     init {
         refreshFolderIndex()
@@ -317,7 +454,173 @@ class WatchDogsBridgeViewModel @Inject constructor(
         if (feedLoaded && !force) return
         feedLoaded = true
         viewModelScope.launch(Dispatchers.IO) {
-            YouTube.home().onSuccess { page ->
+            fetchYtHomeFeed()
+        }
+    }
+
+    fun loadDiscoverFeeds(force: Boolean = false) {
+        if (discoverJob?.isActive == true && !force) return
+        if (discoverLoaded && !force) return
+        discoverJob?.cancel()
+        discoverLoaded = true
+        discoverJob = viewModelScope.launch(Dispatchers.IO) {
+            _isDiscoverLoading.value = true
+            _discoverError.value = null
+            try {
+                var anyRemoteSuccess = false
+                supervisorScope {
+                    val homeDeferred = async { fetchYtHomeFeed() }
+                    val quickPicksDeferred = async {
+                        val excluded = _quickPickTracks.value.mapTo(mutableSetOf(), TrackEntity::archiveId)
+                        loadPersonalizedQuickPicks(excluded)
+                    }
+                    val chartsDeferred = async { YouTube.getChartsPage() }
+                    val exploreDeferred = async { YouTube.explore() }
+
+                    val homeSuccess = homeDeferred.await()
+                    if (homeSuccess) anyRemoteSuccess = true
+
+                    val picksResult = quickPicksDeferred.await()
+                    val personalizedTracks = picksResult.getOrNull()
+                        .orEmpty()
+                        .map(ArchiveTuneTrackMapper::fromSongItem)
+                    if (picksResult.isSuccess && personalizedTracks.isNotEmpty()) {
+                        anyRemoteSuccess = true
+                        _quickPickTracks.value = personalizedTracks
+                    } else if (_ytFeedTracks.value.isNotEmpty()) {
+                        _quickPickTracks.value = _ytFeedTracks.value
+                    } else {
+                        val dbQuickPicks = runCatching {
+                            val foldersByUri = folderLookup.value
+                            database.quickPicks().first().map { song ->
+                                ArchiveTuneTrackMapper.fromSong(song, foldersByUri[song.id])
+                            }
+                        }.getOrDefault(emptyList())
+                        _quickPickTracks.value = dbQuickPicks.ifEmpty { allSongs.value }
+                    }
+
+                    chartsDeferred.await().onSuccess { page ->
+                        anyRemoteSuccess = true
+                        val (tracks, videos) = splitChartsPageTracks(page)
+                        _chartTracks.value = tracks.ifEmpty { mostPlayedSongs.value }
+                        _chartVideoTracks.value = videos
+                    }.onFailure { err ->
+                        if (err is CancellationException) throw err
+                        reportException(err)
+                        if (_chartTracks.value.isEmpty()) {
+                            _chartTracks.value = mostPlayedSongs.value
+                        }
+                    }
+
+                    exploreDeferred.await().onSuccess { page ->
+                        anyRemoteSuccess = true
+                        _newReleaseAlbums.value = page.newReleaseAlbums
+                            .distinctBy { it.id }
+                            .map(ArchiveTuneTrackMapper::fromAlbumItem)
+                    }.onFailure { err ->
+                        if (err is CancellationException) throw err
+                        reportException(err)
+                    }
+                }
+
+                if (!anyRemoteSuccess &&
+                    _quickPickTracks.value.isEmpty() &&
+                    _chartTracks.value.isEmpty() &&
+                    _newReleaseAlbums.value.isEmpty()
+                ) {
+                    discoverLoaded = false
+                    _discoverError.value = "Unable to sync audio feeds"
+                }
+            } catch (e: CancellationException) {
+                discoverLoaded = false
+                throw e
+            } catch (e: Exception) {
+                discoverLoaded = false
+                reportException(e)
+                _discoverError.value = "Unable to sync audio feeds"
+            } finally {
+                _isDiscoverLoading.value = false
+            }
+        }
+    }
+
+    fun loadSearchDiscovery(force: Boolean = false) {
+        if (searchDiscoveryJob?.isActive == true && !force) return
+        if (searchDiscoveryLoaded && !force && _searchDiscoveryState.value.hasContent) return
+        searchDiscoveryJob?.cancel()
+        searchDiscoveryLoaded = true
+        searchDiscoveryJob = viewModelScope.launch(Dispatchers.IO) {
+            _searchDiscoveryState.value = _searchDiscoveryState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+            )
+            try {
+                loadSearchDiscoveryUseCase().onSuccess { model ->
+                    val mapped = mapSearchDiscoveryUiModel(model)
+                    _searchDiscoveryState.value = mapped
+                    if (!mapped.hasContent) {
+                        searchDiscoveryLoaded = false
+                    }
+                }.onFailure { err ->
+                    if (err is CancellationException) throw err
+                    searchDiscoveryLoaded = false
+                    reportException(err)
+                    _searchDiscoveryState.value = _searchDiscoveryState.value.copy(
+                        isLoading = false,
+                        errorMessage = "Unable to load Explore & Suggestions",
+                    )
+                }
+            } catch (e: CancellationException) {
+                searchDiscoveryLoaded = false
+                throw e
+            } catch (e: Exception) {
+                searchDiscoveryLoaded = false
+                reportException(e)
+                _searchDiscoveryState.value = _searchDiscoveryState.value.copy(
+                    isLoading = false,
+                    errorMessage = "Unable to load Explore & Suggestions",
+                )
+            }
+        }
+    }
+
+    fun updateQuerySuggestions(
+        query: String,
+        scope: SearchScope,
+    ) {
+        suggestionJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) {
+            _querySuggestions.value = emptyList()
+            return
+        }
+
+        val localHistory = if (scope == SearchScope.YOUTUBE) emptyList() else searchHistory.value
+        _querySuggestions.value = mergeQuerySuggestions(
+            query = trimmed,
+            historyQueries = localHistory,
+            remoteSuggestions = emptyList(),
+        )
+
+        if (scope == SearchScope.LOCAL) return
+
+        suggestionJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(200L)
+            YouTube.searchSuggestions(trimmed).onSuccess { result ->
+                _querySuggestions.value = mergeQuerySuggestions(
+                    query = trimmed,
+                    historyQueries = localHistory,
+                    remoteSuggestions = result.queries,
+                )
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+            }
+        }
+    }
+
+    private suspend fun fetchYtHomeFeed(): Boolean =
+        YouTube.home().fold(
+            onSuccess = { page ->
                 val tracks = mutableListOf<TrackEntity>()
                 val albumSummaries = mutableListOf<AlbumSummary>()
                 val playlistSummaries = mutableListOf<PlaylistSummary>()
@@ -334,11 +637,14 @@ class WatchDogsBridgeViewModel @Inject constructor(
                 _ytFeedTracks.value = tracks.distinctBy { it.archiveId }
                 _ytFeedAlbums.value = albumSummaries.distinctBy { it.archiveId }
                 _ytFeedPlaylists.value = playlistSummaries.distinctBy { it.archiveId }
-            }.onFailure {
-                reportException(it)
-            }
-        }
-    }
+                true
+            },
+            onFailure = { err ->
+                if (err is CancellationException) throw err
+                reportException(err)
+                false
+            },
+        )
 
     fun searchOnline(
         query: String,

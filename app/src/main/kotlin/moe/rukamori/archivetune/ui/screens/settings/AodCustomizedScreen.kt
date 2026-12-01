@@ -161,7 +161,7 @@ private data class AodPreviewSettings(
 @Composable
 fun AodCustomizedScreen(navController: NavController) {
     val scrollBehavior = appBarScrollBehavior()
-    val (aodModeEnabled, onAodModeEnabledChange) = rememberPreference(AodModeEnabledKey, defaultValue = false)
+    val (aodModeEnabled, onAodModeEnabledChange) = rememberPreference(AodModeEnabledKey, defaultValue = true)
     val (thumbnailShape, onThumbnailShapeChange) =
         rememberEnumPreference(
             AodThumbnailShapeKey,

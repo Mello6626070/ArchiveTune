@@ -22,6 +22,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -133,6 +135,8 @@ import moe.rukamori.archivetune.viewmodels.HistoryViewModel
 import moe.rukamori.archivetune.viewmodels.RemoteHistoryUiState
 import java.time.format.DateTimeFormatter
 import moe.rukamori.archivetune.ui.component.IconButton as AppIconButton
+import kotlinx.coroutines.flow.flowOf
+import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
 import moe.rukamori.archivetune.watchdogs.ui.components.WatchDogsTopAppBar
 
 @Composable
@@ -145,9 +149,9 @@ fun HistoryScreen(
     val menuState = LocalMenuState.current
     val haptic = LocalHapticFeedback.current
     val animationsDisabled = LocalAnimationsDisabled.current
-    val playerConnection = LocalPlayerConnection.current ?: return
-    val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
-    val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
+    val playerConnection = LocalPlayerConnection.current
+    val isPlaying by (playerConnection?.isPlaying ?: flowOf(false)).collectAsStateWithLifecycle(initialValue = false)
+    val mediaMetadata by (playerConnection?.mediaMetadata ?: flowOf(null)).collectAsStateWithLifecycle(initialValue = null)
 
     val historySource by viewModel.historySource.collectAsStateWithLifecycle()
     val events by viewModel.events.collectAsStateWithLifecycle()
@@ -326,9 +330,9 @@ fun HistoryScreen(
                         },
                         onSongClick = { song ->
                             if (song.id == mediaMetadata?.id) {
-                                playerConnection.player.togglePlayPause()
+                                playerConnection?.player?.togglePlayPause()
                             } else {
-                                playerConnection.playQueue(
+                                playerConnection?.playQueue(
                                     YouTubeQueue.radio(song.toMediaMetadata()),
                                 )
                             }
@@ -377,9 +381,9 @@ fun HistoryScreen(
                         },
                         onSongClick = { dateAgo, songsForDate, index, event ->
                             if (event.song.id == mediaMetadata?.id) {
-                                playerConnection.player.togglePlayPause()
+                                playerConnection?.player?.togglePlayPause()
                             } else {
-                                playerConnection.playQueue(
+                                playerConnection?.playQueue(
                                     ListQueue(
                                         title = dateAgoToString(dateAgo),
                                         items = songsForDate.map { it.song.toMediaItem() },
@@ -448,11 +452,8 @@ fun HistoryScreen(
     }
 
     Scaffold(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxSize(),
+        containerColor = WatchDogsTokens.SlateCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             if (!showSearchBar) {
@@ -523,7 +524,7 @@ fun HistoryScreen(
                 onClick = {
                     if (historySource == HistorySource.REMOTE) {
                         if (remoteVisibleSongs.isNotEmpty()) {
-                            playerConnection.playQueue(
+                            playerConnection?.playQueue(
                                 ListQueue(
                                     title = context.getString(R.string.history),
                                     items = remoteVisibleSongs.map { it.toMediaItem() }.shuffled(),
@@ -531,7 +532,7 @@ fun HistoryScreen(
                             )
                         }
                     } else if (localVisibleEvents.isNotEmpty()) {
-                        playerConnection.playQueue(
+                        playerConnection?.playQueue(
                             ListQueue(
                                 title = context.getString(R.string.history),
                                 items = localVisibleEvents.map { it.song.toMediaItem() }.shuffled(),
@@ -933,9 +934,12 @@ private fun HistorySourceDock(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 840.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 840.dp)
+                .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.BorderStroke),
+            shape = RoundedCornerShape(0.dp),
+            color = WatchDogsTokens.PanelFill,
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -947,10 +951,12 @@ private fun HistorySourceDock(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Surface(
-                        modifier = Modifier.size(64.dp),
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .border(WatchDogsTokens.PanelBorderWidth, WatchDogsTokens.CtOsCyan),
+                        shape = RoundedCornerShape(0.dp),
+                        color = WatchDogsTokens.PanelElevatedFill,
+                        contentColor = WatchDogsTokens.CtOsCyan,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -1054,17 +1060,23 @@ private fun HistorySongGroupItem(
 
     val containerColor =
         when {
-            isActive -> MaterialTheme.colorScheme.secondaryContainer
-            isSelected -> MaterialTheme.colorScheme.surfaceContainerHighest
-            else -> MaterialTheme.colorScheme.surfaceContainerLow
+            isActive -> WatchDogsTokens.PanelElevatedFill
+            isSelected -> WatchDogsTokens.PanelElevatedFill
+            else -> WatchDogsTokens.PanelFill
+        }
+    val borderColor =
+        when {
+            isActive || isSelected -> WatchDogsTokens.CtOsCyan
+            else -> WatchDogsTokens.BorderStroke
         }
 
     Surface(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
-        shape = shape,
+                .padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
+                .border(WatchDogsTokens.PanelBorderWidth, borderColor),
+        shape = RoundedCornerShape(0.dp),
         color = containerColor,
     ) {
         content(containerColor)
@@ -1078,7 +1090,7 @@ private fun HistorySectionHeader(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
+        color = WatchDogsTokens.SlateCanvas,
     ) {
         Row(
             modifier = Modifier.padding(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 8.dp),
@@ -1086,9 +1098,9 @@ private fun HistorySectionHeader(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Surface(
-                modifier = Modifier.size(12.dp),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(10.dp),
+                shape = RoundedCornerShape(0.dp),
+                color = WatchDogsTokens.CtOsCyan,
             ) {}
             Text(
                 text = title,
@@ -1138,10 +1150,10 @@ private fun HistorySourceSelector(
                     },
                 colors =
                     ToggleButtonDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        containerColor = WatchDogsTokens.PanelElevatedFill,
+                        contentColor = WatchDogsTokens.OnSurfaceMuted,
+                        checkedContainerColor = WatchDogsTokens.CtOsCyan,
+                        checkedContentColor = WatchDogsTokens.CtOsCyanInk,
                     ),
             ) {
                 Text(

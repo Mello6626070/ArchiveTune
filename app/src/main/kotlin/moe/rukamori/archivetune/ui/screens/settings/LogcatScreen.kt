@@ -127,7 +127,7 @@ fun LogcatScreen(
                     val exportIntent =
                         Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            clipData = ClipData.newRawUri("archivetune-log.txt", effect.uri)
+                            clipData = ClipData.newRawUri("roci-music-log.txt", effect.uri)
                             putExtra(Intent.EXTRA_STREAM, effect.uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
@@ -214,7 +214,6 @@ private fun LogcatScreenContent(
         }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LogcatTopBar(
                 model = model,

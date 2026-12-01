@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `WatchDogsNavigation.kt` implements deterministic `resolveBackAction` and `resolveFooterSelectAction` across `HUB`, `BROWSER`, `PLAYER`, drawers, playlists, search, and system routes
-- [ ] `WatchDogsOsScaffold.kt` places `SkewedNavStrip`, `WhiteTransportScrubberBar`, and `BottomOsFooterBar` in the lower thumb zone when `compactBottomFirst = true` and preserves top nav in dual-pane mode
-- [ ] `WatchDogsBridgeViewModel`, `AudioEffectsController`, `LrcParser`, and `M3uManager` connect ArchiveTune local and YouTube Music state cleanly
-- [ ] Unit tests (`WatchDogsNavigationTest`, `LrcParserTest`, `M3uManagerTest`) pass
+- [x] `WatchDogsNavigation.kt` implements deterministic `resolveBackAction` and `resolveFooterSelectAction` across `HUB`, `BROWSER`, `PLAYER`, drawers, playlists, search, and system routes
+- [x] `WatchDogsOsScaffold.kt` places `SkewedNavStrip`, `WhiteTransportScrubberBar`, and `BottomOsFooterBar` in the lower thumb zone when `compactBottomFirst = true` and preserves top nav in dual-pane mode
+- [x] `WatchDogsBridgeViewModel`, `AudioEffectsController`, `LrcParser`, and `M3uManager` connect ArchiveTune local and YouTube Music state cleanly
+- [x] Unit tests (`WatchDogsNavigationTest`, `LrcParserTest`, `M3uManagerTest`) pass

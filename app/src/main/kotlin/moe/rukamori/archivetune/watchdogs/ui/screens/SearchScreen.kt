@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -69,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import moe.rukamori.archivetune.innertube.models.BrowseEndpoint
 import moe.rukamori.archivetune.ui.theme.BarlowCondensedFontFamily
 import moe.rukamori.archivetune.ui.theme.InterFontFamily
 import moe.rukamori.archivetune.watchdogs.WatchDogsTokens
@@ -77,11 +79,14 @@ import moe.rukamori.archivetune.watchdogs.data.ArtistSummary
 import moe.rukamori.archivetune.watchdogs.data.PlaylistSummary
 import moe.rukamori.archivetune.watchdogs.data.PodcastSummary
 import moe.rukamori.archivetune.watchdogs.data.TrackEntity
+import moe.rukamori.archivetune.watchdogs.ui.WatchDogsSearchDiscoveryState
 import moe.rukamori.archivetune.watchdogs.ui.components.HighResArtworkImage
 import moe.rukamori.archivetune.watchdogs.ui.components.TrackCoverImage
 import moe.rukamori.archivetune.watchdogs.ui.components.formatDuration
 import moe.rukamori.archivetune.watchdogs.ui.components.resolveAlbumArtworkModel
+import moe.rukamori.archivetune.watchdogs.ui.components.selectWatchDogsMoodAccent
 import moe.rukamori.archivetune.watchdogs.ui.components.watchDogsSketchHatch
+import java.net.URLEncoder
 
 enum class SearchScope(val label: String) {
     ALL("ALL"),
@@ -105,6 +110,52 @@ enum class SearchResultCategory(val label: String) {
     VIDEOS("Videos"),
     PLAYLISTS("Playlists"),
     PODCASTS("Podcasts"),
+}
+
+enum class SearchIdleTab(val label: String) {
+    SHORTCUTS("Shortcuts"),
+    EXPLORE("Explore"),
+    SUGGESTIONS("Suggestions"),
+}
+
+enum class SearchDiscoveryViewMode {
+    LOADING,
+    ERROR,
+    EMPTY,
+    CONTENT,
+}
+
+fun resolveSearchDiscoveryViewMode(
+    tab: SearchIdleTab,
+    discoveryState: WatchDogsSearchDiscoveryState,
+): SearchDiscoveryViewMode {
+    if (tab == SearchIdleTab.SHORTCUTS) return SearchDiscoveryViewMode.CONTENT
+    val hasTabContent = when (tab) {
+        SearchIdleTab.SHORTCUTS -> true
+        SearchIdleTab.EXPLORE ->
+            discoveryState.moodAndGenres.isNotEmpty() || discoveryState.trendingAlbums.isNotEmpty()
+        SearchIdleTab.SUGGESTIONS ->
+            discoveryState.suggestedSongs.isNotEmpty() ||
+                discoveryState.suggestedArtists.isNotEmpty() ||
+                discoveryState.trendingAlbums.isNotEmpty()
+    }
+    return when {
+        hasTabContent -> SearchDiscoveryViewMode.CONTENT
+        discoveryState.isLoading -> SearchDiscoveryViewMode.LOADING
+        discoveryState.errorMessage != null -> SearchDiscoveryViewMode.ERROR
+        else -> SearchDiscoveryViewMode.EMPTY
+    }
+}
+
+fun buildMoodGenreBrowseRoute(endpoint: BrowseEndpoint): String {
+    val encodedBrowseId = URLEncoder.encode(endpoint.browseId, "UTF-8").replace("+", "%20")
+    val params = endpoint.params?.takeIf { it.isNotBlank() }
+    return if (params == null) {
+        "youtube_browse/$encodedBrowseId"
+    } else {
+        val encodedParams = URLEncoder.encode(params, "UTF-8").replace("+", "%20")
+        "youtube_browse/$encodedBrowseId?params=$encodedParams"
+    }
 }
 
 enum class SearchIdleModule(
@@ -383,8 +434,14 @@ fun SearchScreen(
     onPlayMostPlayed: () -> Unit,
     onClearRecentQueries: () -> Unit,
     modifier: Modifier = Modifier,
+    discoveryState: WatchDogsSearchDiscoveryState = WatchDogsSearchDiscoveryState(),
+    querySuggestions: List<String> = emptyList(),
+    onOpenMoodGenre: (BrowseEndpoint) -> Unit = {},
+    onOpenNewReleases: () -> Unit = {},
+    onRetryDiscovery: () -> Unit = {},
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    var selectedIdleTab by rememberSaveable { mutableStateOf(SearchIdleTab.SHORTCUTS) }
 
     if (isRecognitionMode) {
         AudioRecognitionPanel(
@@ -460,25 +517,72 @@ fun SearchScreen(
         )
 
         if (query.isBlank()) {
-            SearchIdleBentoContent(
-                historyLogCount = historyLogCount,
-                recentQueries = recentQueries,
-                onSelectQueryChip = { selected ->
-                    keyboard?.hide()
-                    onQueryChange(selected)
-                    onSubmitQuery(selected)
-                },
-                onClearRecentQueries = onClearRecentQueries,
-                onOpenHistory = onOpenHistory,
-                onOpenMoods = onOpenMoods,
-                onOpenStats = onOpenStats,
-                onOpenCharts = onOpenCharts,
-                onPlayQuickMix = onPlayQuickMix,
-                onOpenTogether = onOpenTogether,
-                onPlayMostPlayed = onPlayMostPlayed,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+            SearchIdleTabStrip(
+                selectedTab = selectedIdleTab,
+                onSelectTab = { selectedIdleTab = it },
             )
+
+            when (selectedIdleTab) {
+                SearchIdleTab.SHORTCUTS -> {
+                    SearchIdleBentoContent(
+                        historyLogCount = historyLogCount,
+                        recentQueries = recentQueries,
+                        onSelectQueryChip = { selected ->
+                            keyboard?.hide()
+                            onQueryChange(selected)
+                            onSubmitQuery(selected)
+                        },
+                        onClearRecentQueries = onClearRecentQueries,
+                        onOpenHistory = onOpenHistory,
+                        onOpenMoods = onOpenMoods,
+                        onOpenStats = onOpenStats,
+                        onOpenCharts = onOpenCharts,
+                        onPlayQuickMix = onPlayQuickMix,
+                        onOpenTogether = onOpenTogether,
+                        onPlayMostPlayed = onPlayMostPlayed,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                }
+
+                SearchIdleTab.EXPLORE -> {
+                    SearchExploreContent(
+                        discoveryState = discoveryState,
+                        onOpenMoodGenre = onOpenMoodGenre,
+                        onOpenMoodsAll = onOpenMoods,
+                        onOpenCharts = onOpenCharts,
+                        onOpenNewReleases = onOpenNewReleases,
+                        onOpenAlbum = onOpenAlbum,
+                        onRetry = onRetryDiscovery,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                }
+
+                SearchIdleTab.SUGGESTIONS -> {
+                    SearchSuggestionsContent(
+                        discoveryState = discoveryState,
+                        activeTrackArchiveId = activeTrackArchiveId,
+                        onPlayTracks = onPlayTracks,
+                        onOpenTrackMenu = onOpenTrackMenu,
+                        onOpenArtist = onOpenArtist,
+                        onOpenAlbum = onOpenAlbum,
+                        onRetry = onRetryDiscovery,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                }
+            }
         } else {
+            if (querySuggestions.isNotEmpty() && scope != SearchScope.LOCAL) {
+                SearchQuerySuggestionStrip(
+                    suggestions = querySuggestions,
+                    onRunSuggestion = { suggestion ->
+                        keyboard?.hide()
+                        onQueryChange(suggestion)
+                        onSubmitQuery(suggestion)
+                    },
+                    onFillSuggestion = onQueryChange,
+                )
+            }
+
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -1143,6 +1247,623 @@ private fun SearchIdleBentoContent(
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp,
                         color = WatchDogsTokens.CtOsCyan,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchIdleTabStrip(
+    selectedTab: SearchIdleTab,
+    onSelectTab: (SearchIdleTab) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("search_idle_tabs"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        SearchIdleTab.entries.forEach { tab ->
+            val isSelected = tab == selectedTab
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 36.dp)
+                    .background(if (isSelected) WatchDogsTokens.CtOsCyan else WatchDogsTokens.PanelFill)
+                    .border(
+                        width = 1.dp,
+                        color = if (isSelected) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderStroke,
+                    )
+                    .testTag("search_idle_tab_${tab.name}")
+                    .clickable { onSelectTab(tab) }
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = tab.label.uppercase(),
+                    fontFamily = BarlowCondensedFontFamily,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 11.sp,
+                    color = if (isSelected) WatchDogsTokens.DarkInk else WatchDogsTokens.HudWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchQuerySuggestionStrip(
+    suggestions: List<String>,
+    onRunSuggestion: (String) -> Unit,
+    onFillSuggestion: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("search_query_suggestions_strip"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = "SUGGESTIONS",
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 8.sp,
+            color = WatchDogsTokens.CtOsCyan,
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(suggestions, key = { it }) { suggestion ->
+                Row(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 34.dp)
+                        .background(WatchDogsTokens.PanelFill)
+                        .border(1.dp, WatchDogsTokens.BorderStroke),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = suggestion,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        color = WatchDogsTokens.HudWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clickable { onRunSuggestion(suggestion) }
+                            .padding(start = 8.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 28.dp, minHeight = 34.dp)
+                            .background(WatchDogsTokens.PanelElevatedFill)
+                            .clickable { onFillSuggestion(suggestion) }
+                            .padding(horizontal = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "↖",
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = WatchDogsTokens.CtOsCyan,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchExploreContent(
+    discoveryState: WatchDogsSearchDiscoveryState,
+    onOpenMoodGenre: (BrowseEndpoint) -> Unit,
+    onOpenMoodsAll: () -> Unit,
+    onOpenCharts: () -> Unit,
+    onOpenNewReleases: () -> Unit,
+    onOpenAlbum: (AlbumSummary) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val viewMode = resolveSearchDiscoveryViewMode(SearchIdleTab.EXPLORE, discoveryState)
+    when (viewMode) {
+        SearchDiscoveryViewMode.LOADING -> {
+            SearchDiscoveryStatusBox(
+                title = "LOADING EXPLORE NODES...",
+                subtitle = "Fetching moods, genres, and new releases",
+                actionLabel = null,
+                onAction = null,
+                modifier = modifier,
+            )
+            return
+        }
+        SearchDiscoveryViewMode.ERROR -> {
+            SearchDiscoveryStatusBox(
+                title = discoveryState.errorMessage ?: "EXPLORE SYNC FAILED",
+                subtitle = "Check network connectivity and retry",
+                actionLabel = "RETRY",
+                onAction = onRetry,
+                modifier = modifier,
+            )
+            return
+        }
+        SearchDiscoveryViewMode.EMPTY -> {
+            SearchDiscoveryStatusBox(
+                title = "NO EXPLORE ITEMS AVAILABLE",
+                subtitle = "Retry loading moods and releases",
+                actionLabel = "RETRY",
+                onAction = onRetry,
+                modifier = modifier,
+            )
+            return
+        }
+        SearchDiscoveryViewMode.CONTENT -> Unit
+    }
+
+    val moodRows = remember(discoveryState.moodAndGenres) { discoveryState.moodAndGenres.chunked(2) }
+    val albumRows = remember(discoveryState.trendingAlbums) { discoveryState.trendingAlbums.take(6).chunked(2) }
+
+    LazyColumn(
+        modifier = modifier.testTag("search_explore_content"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = 8.dp),
+    ) {
+        item(key = "explore_quick_links") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 40.dp)
+                        .background(WatchDogsTokens.PanelFill)
+                        .border(1.dp, WatchDogsTokens.CtOsCyan)
+                        .clickable(onClick = onOpenCharts)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "CHARTS // TOP 100",
+                        fontFamily = BarlowCondensedFontFamily,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 11.sp,
+                        color = WatchDogsTokens.CtOsCyan,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 40.dp)
+                        .background(WatchDogsTokens.PanelFill)
+                        .border(1.dp, WatchDogsTokens.DedSecMint)
+                        .clickable(onClick = onOpenNewReleases)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "NEW RELEASES",
+                        fontFamily = BarlowCondensedFontFamily,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 11.sp,
+                        color = WatchDogsTokens.DedSecMint,
+                    )
+                }
+            }
+        }
+
+        if (moodRows.isNotEmpty()) {
+            item(key = "explore_moods_header") {
+                SearchDiscoverySectionHeader(
+                    title = "MOODS & GENRES",
+                    trailingLabel = "ALL >",
+                    onTrailingClick = onOpenMoodsAll,
+                )
+            }
+
+            items(
+                items = moodRows,
+                key = { pair -> pair.joinToString("_") { "${it.title}:${it.endpoint.browseId}:${it.endpoint.params}" } },
+            ) { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    pair.forEach { item ->
+                        SearchMoodGenreTile(
+                            title = item.title,
+                            accentColor = selectWatchDogsMoodAccent(item.stripeColor),
+                            onClick = { onOpenMoodGenre(item.endpoint) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        if (albumRows.isNotEmpty()) {
+            item(key = "explore_albums_header") {
+                SearchDiscoverySectionHeader(
+                    title = "NEW RELEASE ALBUMS",
+                    trailingLabel = "VIEW ALL >",
+                    onTrailingClick = onOpenNewReleases,
+                )
+            }
+
+            items(
+                items = albumRows,
+                key = { pair -> "explore_alb_${pair.joinToString("_") { it.archiveId }}" },
+            ) { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    pair.forEach { album ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            SearchPhotoBackedCard(
+                                tagLabel = "Album",
+                                tagColor = WatchDogsTokens.CtOsCyan,
+                                rightBadge = album.year?.toString() ?: "NEW",
+                                title = album.album,
+                                subtitle = album.artist,
+                                artworkModel = resolveAlbumArtworkModel(
+                                    thumbnailUrl = album.thumbnailUrl,
+                                    fallbackAlbumId = album.albumId,
+                                    targetDimPx = 544,
+                                ),
+                                onClick = { onOpenAlbum(album) },
+                                onLongClick = {},
+                            )
+                        }
+                    }
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchSuggestionsContent(
+    discoveryState: WatchDogsSearchDiscoveryState,
+    activeTrackArchiveId: String?,
+    onPlayTracks: (List<TrackEntity>, Int) -> Unit,
+    onOpenTrackMenu: (TrackEntity) -> Unit,
+    onOpenArtist: (ArtistSummary) -> Unit,
+    onOpenAlbum: (AlbumSummary) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val viewMode = resolveSearchDiscoveryViewMode(SearchIdleTab.SUGGESTIONS, discoveryState)
+    when (viewMode) {
+        SearchDiscoveryViewMode.LOADING -> {
+            SearchDiscoveryStatusBox(
+                title = "BUILDING PERSONALIZED SUGGESTIONS...",
+                subtitle = "Analyzing listening history and related artists",
+                actionLabel = null,
+                onAction = null,
+                modifier = modifier,
+            )
+            return
+        }
+        SearchDiscoveryViewMode.ERROR -> {
+            SearchDiscoveryStatusBox(
+                title = discoveryState.errorMessage ?: "SUGGESTIONS UNAVAILABLE",
+                subtitle = "Check network connectivity and retry",
+                actionLabel = "RETRY",
+                onAction = onRetry,
+                modifier = modifier,
+            )
+            return
+        }
+        SearchDiscoveryViewMode.EMPTY -> {
+            SearchDiscoveryStatusBox(
+                title = "NO SUGGESTIONS READY YET",
+                subtitle = "Play a few tracks or retry discovery sync",
+                actionLabel = "RETRY",
+                onAction = onRetry,
+                modifier = modifier,
+            )
+            return
+        }
+        SearchDiscoveryViewMode.CONTENT -> Unit
+    }
+
+    val songs = remember(discoveryState.suggestedSongs) { discoveryState.suggestedSongs.take(8) }
+    val artistRows = remember(discoveryState.suggestedArtists) { discoveryState.suggestedArtists.take(6).chunked(2) }
+    val albumRows = remember(discoveryState.trendingAlbums) { discoveryState.trendingAlbums.take(6).chunked(2) }
+
+    LazyColumn(
+        modifier = modifier.testTag("search_suggestions_content"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = 8.dp),
+    ) {
+        if (songs.isNotEmpty()) {
+            item(key = "suggestions_songs_header") {
+                SearchDiscoverySectionHeader(
+                    title = "SUGGESTED SONGS",
+                    trailingLabel = "${songs.size} TRACKS",
+                )
+            }
+
+            items(songs.size, key = { idx -> "sug_song_${songs[idx].archiveId}" }) { index ->
+                val track = songs[index]
+                val isSelected = activeTrackArchiveId != null && track.archiveId == activeTrackArchiveId
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(58.dp)
+                        .background(if (isSelected) WatchDogsTokens.HudWhite else WatchDogsTokens.PanelFill)
+                        .border(1.dp, if (isSelected) WatchDogsTokens.CtOsCyan else WatchDogsTokens.BorderStroke)
+                        .combinedClickable(
+                            onClick = { onPlayTracks(songs, index) },
+                            onLongClick = { onOpenTrackMenu(track) },
+                        )
+                        .padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(58.dp)
+                            .background(WatchDogsTokens.GridLine),
+                    ) {
+                        TrackCoverImage(
+                            track = track,
+                            contentDescription = track.title,
+                            targetDimPx = 300,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = track.title,
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = if (isSelected) WatchDogsTokens.DarkInk else WatchDogsTokens.HudWhite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = track.artist,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 9.sp,
+                            color = if (isSelected) WatchDogsTokens.MutedLightText else WatchDogsTokens.OnSurfaceMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        text = if (track.durationMs > 0L) formatDuration(track.durationMs) else "PLAY",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp,
+                        color = WatchDogsTokens.CtOsCyan,
+                    )
+                }
+            }
+        }
+
+        if (artistRows.isNotEmpty()) {
+            item(key = "suggestions_artists_header") {
+                SearchDiscoverySectionHeader(
+                    title = "SUGGESTED ARTISTS",
+                    trailingLabel = "${discoveryState.suggestedArtists.size} ARTISTS",
+                )
+            }
+
+            items(
+                items = artistRows,
+                key = { pair -> "sug_art_${pair.joinToString("_") { it.archiveId }}" },
+            ) { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    pair.forEach { artist ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            SearchPhotoBackedCard(
+                                tagLabel = "Artist",
+                                tagColor = WatchDogsTokens.DedSecMint,
+                                rightBadge = "YT",
+                                title = artist.artist,
+                                subtitle = artist.subscriberCountText ?: "Artist",
+                                artworkModel = resolveAlbumArtworkModel(
+                                    thumbnailUrl = artist.thumbnailUrl,
+                                    fallbackAlbumId = artist.fallbackAlbumId,
+                                    targetDimPx = 544,
+                                ),
+                                onClick = { onOpenArtist(artist) },
+                                onLongClick = {},
+                            )
+                        }
+                    }
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        if (albumRows.isNotEmpty()) {
+            item(key = "suggestions_albums_header") {
+                SearchDiscoverySectionHeader(
+                    title = "TRENDING & TOP ALBUMS",
+                    trailingLabel = "${discoveryState.trendingAlbums.size} ALBUMS",
+                )
+            }
+
+            items(
+                items = albumRows,
+                key = { pair -> "sug_alb_${pair.joinToString("_") { it.archiveId }}" },
+            ) { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    pair.forEach { album ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            SearchPhotoBackedCard(
+                                tagLabel = "Album",
+                                tagColor = WatchDogsTokens.CtOsCyan,
+                                rightBadge = album.year?.toString() ?: "TOP",
+                                title = album.album,
+                                subtitle = album.artist,
+                                artworkModel = resolveAlbumArtworkModel(
+                                    thumbnailUrl = album.thumbnailUrl,
+                                    fallbackAlbumId = album.albumId,
+                                    targetDimPx = 544,
+                                ),
+                                onClick = { onOpenAlbum(album) },
+                                onLongClick = {},
+                            )
+                        }
+                    }
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchDiscoverySectionHeader(
+    title: String,
+    trailingLabel: String? = null,
+    onTrailingClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 9.sp,
+            color = WatchDogsTokens.CtOsCyan,
+        )
+        if (!trailingLabel.isNullOrBlank()) {
+            Text(
+                text = trailingLabel,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 9.sp,
+                color = if (onTrailingClick != null) WatchDogsTokens.CtOsCyan else WatchDogsTokens.OnSurfaceMuted,
+                modifier = if (onTrailingClick != null) {
+                    Modifier
+                        .clickable(onClick = onTrailingClick)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                } else {
+                    Modifier
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchMoodGenreTile(
+    title: String,
+    accentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .height(52.dp)
+            .background(WatchDogsTokens.PanelFill)
+            .border(1.dp, WatchDogsTokens.BorderStroke)
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .fillMaxHeight()
+                .background(accentColor),
+        )
+        Text(
+            text = title.uppercase(),
+            fontFamily = BarlowCondensedFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 13.sp,
+            color = WatchDogsTokens.HudWhite,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun SearchDiscoveryStatusBox(
+    title: String,
+    subtitle: String,
+    actionLabel: String?,
+    onAction: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(WatchDogsTokens.PanelFill)
+            .border(1.dp, WatchDogsTokens.BorderStroke)
+            .padding(16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = title,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = WatchDogsTokens.HudWhite,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = subtitle,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp,
+                color = WatchDogsTokens.OnSurfaceMuted,
+                textAlign = TextAlign.Center,
+            )
+            if (!actionLabel.isNullOrBlank() && onAction != null) {
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 72.dp, minHeight = 36.dp)
+                        .background(WatchDogsTokens.CtOsCyan)
+                        .clickable(onClick = onAction)
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = actionLabel,
+                        fontFamily = BarlowCondensedFontFamily,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 11.sp,
+                        color = WatchDogsTokens.DarkInk,
                     )
                 }
             }

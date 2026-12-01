@@ -62,7 +62,7 @@ class WatchDogsSettingsScreenTest {
             versionName = "3.8.0",
         )
 
-        assertEquals("ArchiveTune User", idle.accountName)
+        assertEquals("Roci Music User", idle.accountName)
         assertEquals("LOCAL", idle.accountBadge)
         assertEquals("32-BIT HQ", idle.audioQualityLabel)
         assertEquals("OFF", idle.fadeValueLabel)
@@ -79,7 +79,10 @@ class WatchDogsSettingsScreenTest {
     fun settingsDirectoryModules_containDistinctRoutesWithoutLoreOrSlashes() {
         val routes = WatchDogsSettingsDirectoryModules.map { it.route }
         assertEquals(routes.size, routes.distinct().size)
-        assertTrue(routes.size >= 25)
+        assertTrue(routes.size >= 24)
+        assertFalse("settings/update" in routes)
+        assertFalse("settings/changelog" in routes)
+        assertFalse("settings/appearance/icon" in routes)
         assertTrue("settings/account" in routes)
         assertTrue("settings/appearance" in routes)
         assertTrue("settings/player" in routes)

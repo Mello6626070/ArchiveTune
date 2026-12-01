@@ -4,9 +4,9 @@
 
 **Blocked by:** 02: Isometric Triangle Hub with barycentric hit testing; 03: Bottom-first 2-column DedSec Grid Browser and Playlists panel
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `ProfilerPlayerScreen(bottomFirst = true)` renders the ScoutX cover frame with 60fps `SpectrumOverlay`, white title block (`FAVORITE`, `LRC`, `MENU`), bottom-docked Lyric Ribbon, and 3-column Bento Row (`>= 44.dp` targets)
-- [ ] `LyricsDrawer`, `EqualizerDrawer`, and `QueueDrawer` place their header and `44.dp` Close `X` button along the bottom edge when `bottomFirst = true` and dismiss on downward swipe
-- [ ] `MainActivity.kt` mounts `WatchDogsAppRoot` as the primary UI while preserving ArchiveTune `SongMenu` sheets and embedded Settings/Account/Login routes
-- [ ] `./gradlew testFossDebugUnitTest` and `./gradlew assembleFossDebug` pass with zero errors
+- [x] `ProfilerPlayerScreen(bottomFirst = true)` renders the ScoutX cover frame with 60fps `SpectrumOverlay`, white title block (`FAVORITE`, `LRC`, `MENU`), bottom-docked Lyric Ribbon, and 3-column Bento Row (`>= 44.dp` targets)
+- [x] `LyricsDrawer`, `EqualizerDrawer`, and `QueueDrawer` place their header and `44.dp` Close `X` button along the bottom edge when `bottomFirst = true` and dismiss on downward swipe
+- [x] `MainActivity.kt` mounts `WatchDogsAppRoot` as the primary UI while preserving ArchiveTune `SongMenu` sheets and embedded Settings/Account/Login routes
+- [x] `./gradlew :app:testFossMobileUniversalDebugUnitTest` and `./gradlew :app:assembleFossMobileUniversalDebug` pass with zero errors

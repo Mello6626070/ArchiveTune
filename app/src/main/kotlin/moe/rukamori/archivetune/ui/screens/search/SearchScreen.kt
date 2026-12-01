@@ -93,6 +93,7 @@ import moe.rukamori.archivetune.ui.screens.MoodAndGenresButtonHeight
 import moe.rukamori.archivetune.ui.utils.navigateToAlbum
 import moe.rukamori.archivetune.ui.utils.navigateToArtist
 import moe.rukamori.archivetune.utils.rememberPreference
+import moe.rukamori.archivetune.watchdogs.ui.screens.buildMoodGenreBrowseRoute
 import moe.rukamori.archivetune.viewmodels.SearchDiscoveryScreenState
 import moe.rukamori.archivetune.viewmodels.SearchDiscoveryTab
 import moe.rukamori.archivetune.viewmodels.SearchDiscoveryViewModel
@@ -422,7 +423,7 @@ private fun SearchMoodAndGenresGrid(
                     stripeColor = item.stripeColor,
                     endpoint = item.endpoint,
                     onClick = {
-                        navController.navigate("youtube_browse/${item.endpoint.browseId}?params=${item.endpoint.params}")
+                        navController.navigate(buildMoodGenreBrowseRoute(item.endpoint))
                     },
                     modifier =
                         Modifier

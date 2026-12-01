@@ -712,7 +712,7 @@ class MusicService :
         if (lastPrompt?.first == mediaId && now - lastPrompt.second < 10000L) return
         lastLoginRecoveryPrompt = mediaId to now
 
-        val deepLink = Uri.parse("archivetune://login?url=${Uri.encode(targetUrl)}")
+        val deepLink = Uri.parse("rocimusic://login?url=${Uri.encode(targetUrl)}")
         val intent =
             Intent(Intent.ACTION_VIEW, deepLink, this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -1277,7 +1277,7 @@ class MusicService :
         }
         wakeLock =
             (getSystemService(Context.POWER_SERVICE) as PowerManager)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ArchiveTune:Playback")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RociMusic:Playback")
                 .also { it.setReferenceCounted(false) }
         setupAudioFocusRequest()
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, android.os.Handler(mainLooper))
@@ -1308,6 +1308,7 @@ class MusicService :
             ArchiveTuneMediaNotificationProvider(
                 context = this,
                 smallIconResId = R.drawable.small_icon,
+                isLikedProvider = { currentSong.value?.song?.liked == true },
             )
         setMediaNotificationProvider(mediaNotificationProvider)
         addSession(mediaSession)
@@ -8891,11 +8892,13 @@ class MusicService :
             scheduleStopIfIdle()
         }
         when (intent?.action) {
-            "moe.rukamori.archivetune.WIDGET_PLAY_PAUSE" -> {
+            "moe.rukamori.archivetune.WIDGET_PLAY_PAUSE",
+            ACTION_NOTIFICATION_PLAY_PAUSE -> {
                 if (player.isPlaying) player.pause() else player.play()
             }
 
-            "moe.rukamori.archivetune.WIDGET_SKIP_NEXT" -> {
+            "moe.rukamori.archivetune.WIDGET_SKIP_NEXT",
+            ACTION_NOTIFICATION_NEXT -> {
                 if (player.hasNextMediaItem()) {
                     player.seekToNext()
                     player.prepare()
@@ -8903,12 +8906,27 @@ class MusicService :
                 }
             }
 
-            "moe.rukamori.archivetune.WIDGET_SKIP_PREV" -> {
+            "moe.rukamori.archivetune.WIDGET_SKIP_PREV",
+            ACTION_NOTIFICATION_PREVIOUS -> {
                 if (player.hasPreviousMediaItem()) {
                     player.seekToPrevious()
                     player.prepare()
                     player.play()
                 }
+            }
+
+            ACTION_NOTIFICATION_TOGGLE_LIKE -> {
+                toggleLike()
+            }
+
+            ACTION_NOTIFICATION_CYCLE_REPEAT -> {
+                player.repeatMode =
+                    when (player.repeatMode) {
+                        REPEAT_MODE_OFF -> REPEAT_MODE_ALL
+                        REPEAT_MODE_ALL -> REPEAT_MODE_ONE
+                        else -> REPEAT_MODE_OFF
+                    }
+                updateNotification()
             }
         }
         super.onStartCommand(intent, flags, startId)
@@ -8969,6 +8987,16 @@ class MusicService :
             "moe.rukamori.archivetune.action.MEDIA_NOTIFICATION_DISMISSED"
         const val EXTRA_MEDIA_NOTIFICATION_DELETE_INTENT =
             "moe.rukamori.archivetune.extra.MEDIA_NOTIFICATION_DELETE_INTENT"
+        const val ACTION_NOTIFICATION_PLAY_PAUSE =
+            "moe.rukamori.archivetune.action.NOTIFICATION_PLAY_PAUSE"
+        const val ACTION_NOTIFICATION_PREVIOUS =
+            "moe.rukamori.archivetune.action.NOTIFICATION_PREVIOUS"
+        const val ACTION_NOTIFICATION_NEXT =
+            "moe.rukamori.archivetune.action.NOTIFICATION_NEXT"
+        const val ACTION_NOTIFICATION_TOGGLE_LIKE =
+            "moe.rukamori.archivetune.action.NOTIFICATION_TOGGLE_LIKE"
+        const val ACTION_NOTIFICATION_CYCLE_REPEAT =
+            "moe.rukamori.archivetune.action.NOTIFICATION_CYCLE_REPEAT"
         const val NOTIFICATION_ID = 888
         private const val TOGETHER_NOTIFICATION_CHANNEL_ID = "together_room_events"
         private const val TOGETHER_PARTICIPANT_NOTIFICATION_ID = 891

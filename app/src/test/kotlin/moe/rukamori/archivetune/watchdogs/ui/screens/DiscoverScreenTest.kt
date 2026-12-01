@@ -134,6 +134,101 @@ class DiscoverScreenTest {
         assertEquals(listOf("Genesis", "Nightcall", "Voyager", "Resonance"), charts.map { it.title })
     }
 
+    @Test
+    fun buildDiscoverTabPlan_switchesLayoutAndFeedsPerSubTab() {
+        val quickPicks = listOf(sampleTrack(id = 10L, title = "Quick Pick 1", isFavorite = false, playCount = 1))
+        val forYou = listOf(sampleTrack(id = 20L, title = "For You 1", isFavorite = true, playCount = 5))
+        val charts = listOf(sampleTrack(id = 30L, title = "Chart 1", isFavorite = false, playCount = 99))
+        val chartVideos = listOf(sampleTrack(id = 40L, title = "Chart Video 1", isFavorite = false, playCount = 50))
+        val ytFeed = listOf(sampleTrack(id = 50L, title = "YT Feed", isFavorite = false, playCount = 2))
+        val localSongs = listOf(sampleTrack(id = 60L, title = "Local Fallback", isFavorite = false, playCount = 3))
+        val newReleases = listOf(
+            AlbumSummary(
+                albumId = 70L,
+                album = "Fresh Album",
+                artist = "Synth Artist",
+                trackCount = 10,
+                archiveId = "MPREb_fresh",
+                year = 2026,
+            ),
+        )
+
+        val quickPicksPlan = buildDiscoverTabPlan(
+            subTab = DiscoverSubTab.QUICK_PICKS,
+            quickPickTracks = quickPicks,
+            forYouTracks = forYou,
+            chartTracks = charts,
+            chartVideoTracks = chartVideos,
+            ytFeedTracks = ytFeed,
+            allSongs = localSongs,
+            newReleaseAlbums = newReleases,
+        )
+        assertTrue(quickPicksPlan.showBentoLauncher)
+        assertFalse(quickPicksPlan.showMixCards)
+        assertFalse(quickPicksPlan.showFreshDrops)
+        assertFalse(quickPicksPlan.showTopVideos)
+        assertFalse(quickPicksPlan.showTrackRanks)
+        assertEquals("QUICK PICKS RADIO FEED", quickPicksPlan.feedHeaderTitle)
+        assertEquals(listOf("Quick Pick 1"), quickPicksPlan.primaryTracks.map { it.title })
+
+        val forYouPlan = buildDiscoverTabPlan(
+            subTab = DiscoverSubTab.FOR_YOU,
+            quickPickTracks = quickPicks,
+            forYouTracks = forYou,
+            chartTracks = charts,
+            chartVideoTracks = chartVideos,
+            ytFeedTracks = ytFeed,
+            allSongs = localSongs,
+            newReleaseAlbums = newReleases,
+        )
+        assertFalse(forYouPlan.showBentoLauncher)
+        assertTrue(forYouPlan.showMixCards)
+        assertTrue(forYouPlan.showFreshDrops)
+        assertFalse(forYouPlan.showTopVideos)
+        assertFalse(forYouPlan.showTrackRanks)
+        assertEquals("FOR YOU MIXES & FAVORITES", forYouPlan.feedHeaderTitle)
+        assertEquals(listOf("For You 1"), forYouPlan.primaryTracks.map { it.title })
+
+        val chartsPlan = buildDiscoverTabPlan(
+            subTab = DiscoverSubTab.CHARTS,
+            quickPickTracks = quickPicks,
+            forYouTracks = forYou,
+            chartTracks = charts,
+            chartVideoTracks = chartVideos,
+            ytFeedTracks = ytFeed,
+            allSongs = localSongs,
+            newReleaseAlbums = newReleases,
+        )
+        assertFalse(chartsPlan.showBentoLauncher)
+        assertFalse(chartsPlan.showMixCards)
+        assertFalse(chartsPlan.showFreshDrops)
+        assertTrue(chartsPlan.showTopVideos)
+        assertTrue(chartsPlan.showTrackRanks)
+        assertEquals("TOP CHARTS & TRENDING", chartsPlan.feedHeaderTitle)
+        assertEquals(listOf("Chart 1"), chartsPlan.primaryTracks.map { it.title })
+
+        val offlineChartsPlan = buildDiscoverTabPlan(
+            subTab = DiscoverSubTab.CHARTS,
+            quickPickTracks = emptyList(),
+            forYouTracks = emptyList(),
+            chartTracks = emptyList(),
+            chartVideoTracks = emptyList(),
+            ytFeedTracks = ytFeed,
+            allSongs = localSongs,
+            newReleaseAlbums = emptyList(),
+        )
+        assertFalse(offlineChartsPlan.showTopVideos)
+        assertEquals(listOf("Local Fallback", "YT Feed"), offlineChartsPlan.primaryTracks.map { it.title })
+    }
+
+    @Test
+    fun formatChartRankBadge_formatsZeroPaddedRank() {
+        assertEquals("#01", formatChartRankBadge(1))
+        assertEquals("#09", formatChartRankBadge(9))
+        assertEquals("#10", formatChartRankBadge(10))
+        assertEquals("#100", formatChartRankBadge(100))
+    }
+
     private fun sampleTrack(
         id: Long,
         title: String,

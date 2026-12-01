@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -34,6 +35,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import moe.rukamori.archivetune.R
 
 class AlbumArtWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
@@ -54,18 +56,24 @@ private fun AlbumArtWidgetContent(context: Context) {
     val state = currentState<Preferences>().toWidgetPlaybackState(context)
     val size = LocalSize.current
     val textScale = context.resources.configuration.fontScale.coerceAtLeast(1f)
-    val frame = if (minOf(size.width, size.height) < 112.dp) 6.dp else 12.dp
+    val frame = if (minOf(size.width, size.height) < 112.dp) 6.dp else 10.dp
     val horizontal = size.width >= size.height + 112.dp * textScale
     val showCaption = size.height >= size.width + 40.dp * textScale
-    val coverSize = minOf(
-        size.width - frame * 2,
-        size.height - frame * 2 - if (showCaption) 48.dp * textScale else 0.dp,
-    ).coerceAtLeast(48.dp)
+    val coverSize =
+        minOf(
+            size.width - frame * 2,
+            size.height - frame * 2 - if (showCaption) 52.dp * textScale else 0.dp,
+        ).coerceAtLeast(48.dp)
 
     WidgetTheme(state.dominantColor) { palette ->
         Box(
-            modifier = GlanceModifier.fillMaxSize().background(palette.surface)
-                .cornerRadius(20.dp).clickable(openArchiveTuneAction(context)).padding(frame),
+            modifier =
+                GlanceModifier
+                    .fillMaxSize()
+                    .background(ImageProvider(R.drawable.widget_watchdogs_panel_bg))
+                    .cornerRadius(2.dp)
+                    .clickable(openArchiveTuneAction(context))
+                    .padding(frame),
         ) {
             if (horizontal) {
                 Row(
@@ -73,12 +81,23 @@ private fun AlbumArtWidgetContent(context: Context) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AlbumArtCover(state, palette, context, coverSize, showMetadata = true)
-                    Spacer(GlanceModifier.width(12.dp))
-                    WidgetTrackInfo(
-                        state, palette, GlanceModifier.defaultWeight(), titleSize = 14,
-                        titleLines = if (size.height >= 88.dp * textScale) 2 else 1,
-                        showArtist = size.height - frame * 2 >= 40.dp * textScale,
-                    )
+                    Spacer(GlanceModifier.width(10.dp))
+                    Box(
+                        modifier =
+                            GlanceModifier
+                                .defaultWeight()
+                                .background(palette.scoutXSurface)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                    ) {
+                        WidgetTrackInfo(
+                            state = state,
+                            palette = palette,
+                            titleSize = 14,
+                            titleLines = if (size.height >= 88.dp * textScale) 2 else 1,
+                            showArtist = size.height - frame * 2 >= 40.dp * textScale,
+                            onLightScoutXSurface = true,
+                        )
+                    }
                 }
             } else {
                 Column(
@@ -88,8 +107,22 @@ private fun AlbumArtWidgetContent(context: Context) {
                 ) {
                     AlbumArtCover(state, palette, context, coverSize, showMetadata = showCaption)
                     if (showCaption) {
-                        Spacer(GlanceModifier.height(8.dp))
-                        WidgetTrackInfo(state, palette, GlanceModifier.fillMaxWidth(), titleSize = 14)
+                        Spacer(GlanceModifier.height(6.dp))
+                        Box(
+                            modifier =
+                                GlanceModifier
+                                    .fillMaxWidth()
+                                    .background(palette.scoutXSurface)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            WidgetTrackInfo(
+                                state = state,
+                                palette = palette,
+                                modifier = GlanceModifier.fillMaxWidth(),
+                                titleSize = 13,
+                                onLightScoutXSurface = true,
+                            )
+                        }
                     }
                 }
             }
@@ -107,14 +140,18 @@ private fun AlbumArtCover(
 ) {
     Box(modifier = GlanceModifier.size(coverSize), contentAlignment = Alignment.BottomEnd) {
         WidgetArtwork(
-            artPath = state.artPath, context = context,
+            artPath = state.artPath,
+            context = context,
             contentDescription = if (showMetadata) null else state.title,
-            targetSize = coverSize, cornerRadius = 8.dp,
-            palette = palette, modifier = GlanceModifier.fillMaxSize(),
+            targetSize = coverSize,
+            cornerRadius = 0.dp,
+            palette = palette,
+            frameStyle = FrameStyle.SCOUTX_SQUARE,
+            modifier = GlanceModifier.fillMaxSize(),
         )
         if (state.isAvailable) {
             Box(modifier = GlanceModifier.padding(4.dp)) {
-                WidgetPlayPauseButton(state, palette, context, cornerRadius = 12.dp)
+                WidgetPlayPauseButton(state, palette, context, cornerRadius = 2.dp)
             }
         }
     }

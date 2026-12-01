@@ -704,7 +704,7 @@ private fun AboutSuccessContent(
         item(key = "lead_developer", contentType = "about_team_section") {
             AboutContentContainer {
                 TeamMemberSection(
-                    title = stringResource(R.string.about_lead_developer),
+                    title = stringResource(R.string.about_credits_upstream),
                     members = leadDevelopers,
                     onOpenUri = onOpenUri,
                     prominentFirstItem = true,
@@ -789,7 +789,20 @@ private fun AboutIdentityCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            if (maxWidth >= AboutDimensions.HorizontalHeroBreakpoint) {
+            if (model.primaryLinks.size == 0) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(AboutSpacing.md),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    AboutIdentity(
+                        model = model,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    )
+                }
+            } else if (maxWidth >= AboutDimensions.HorizontalHeroBreakpoint) {
                 Row(
                     modifier =
                         Modifier

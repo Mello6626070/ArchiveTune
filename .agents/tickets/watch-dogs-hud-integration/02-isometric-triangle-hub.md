@@ -4,8 +4,8 @@
 
 **Blocked by:** 01: Navigation model, bottom-first WatchDogsOsScaffold, and WatchDogsBridgeViewModel
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `TriangleHitDetector` evaluates barycentric coordinates across all 8 interlocking triangles without edge overlap
-- [ ] `TriangleHubScreen(bottomFirst = true)` places the 8-triangle mesh and `44.dp` quick-action strip in the lower thumb zone below the passive upper readout
-- [ ] `TriangleHitTest` unit tests pass
+- [x] `TriangleHitDetector` evaluates barycentric coordinates across all 8 interlocking triangles without edge overlap
+- [x] `TriangleHubScreen(bottomFirst = true)` places the 8-triangle mesh and `44.dp` quick-action strip in the lower thumb zone below the passive upper readout
+- [x] `TriangleHitTest` unit tests pass

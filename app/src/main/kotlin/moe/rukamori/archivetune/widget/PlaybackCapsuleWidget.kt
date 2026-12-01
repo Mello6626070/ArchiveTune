@@ -10,9 +10,11 @@ package moe.rukamori.archivetune.widget
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -33,6 +35,10 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import moe.rukamori.archivetune.R
 
 class PlaybackCapsuleWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
@@ -55,15 +61,17 @@ private fun PlaybackCapsuleContent(context: Context) {
     val textScale = context.resources.configuration.fontScale.coerceAtLeast(1f)
     val tall = size.height >= 120.dp + 48.dp * textScale
     val showArtwork = size.width >= 240.dp || tall
-    val artworkSize = if (tall) 64.dp else 48.dp
+    val artworkSize = if (tall) 56.dp else 44.dp
 
     WidgetTheme(state.dominantColor) { palette ->
         Box(
-            modifier = GlanceModifier.fillMaxSize()
-                .background(palette.primaryContainer)
-                .cornerRadius(if (tall) 28.dp else size.height / 2)
-                .clickable(openArchiveTuneAction(context))
-                .padding(8.dp),
+            modifier =
+                GlanceModifier
+                    .fillMaxSize()
+                    .background(ImageProvider(R.drawable.widget_watchdogs_mint_bg))
+                    .cornerRadius(2.dp)
+                    .clickable(openArchiveTuneAction(context))
+                    .padding(8.dp),
         ) {
             if (tall) {
                 Column(modifier = GlanceModifier.fillMaxSize()) {
@@ -72,18 +80,36 @@ private fun PlaybackCapsuleContent(context: Context) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         WidgetArtwork(
-                            artPath = state.artPath, context = context, contentDescription = null,
-                            targetSize = artworkSize, cornerRadius = artworkSize / 2,
-                            palette = palette, modifier = GlanceModifier.size(artworkSize), circular = true,
+                            artPath = state.artPath,
+                            context = context,
+                            contentDescription = null,
+                            targetSize = artworkSize,
+                            cornerRadius = 0.dp,
+                            palette = palette,
+                            frameStyle = FrameStyle.SCOUTX_SQUARE,
+                            modifier = GlanceModifier.size(artworkSize),
                         )
-                        Spacer(GlanceModifier.width(12.dp))
-                        WidgetTrackInfo(
-                            state, palette, GlanceModifier.defaultWeight(),
-                            titleLines = if (size.height >= 220.dp * textScale) 2 else 1,
-                        )
+                        Spacer(GlanceModifier.width(10.dp))
+                        Column(modifier = GlanceModifier.defaultWeight()) {
+                            Text(
+                                text = "ARCHIVETUNE // TERMINAL",
+                                style =
+                                    TextStyle(
+                                        color = palette.secondary,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                maxLines = 1,
+                            )
+                            WidgetTrackInfo(
+                                state = state,
+                                palette = palette,
+                                titleLines = if (size.height >= 220.dp * textScale) 2 else 1,
+                            )
+                        }
                     }
                     if (state.isAvailable) {
-                        Spacer(GlanceModifier.height(8.dp))
+                        Spacer(GlanceModifier.height(6.dp))
                         WidgetPlaybackProgress(state, palette)
                         Spacer(GlanceModifier.height(8.dp))
                         WidgetTransportControls(state, palette, context, GlanceModifier.fillMaxWidth())
@@ -96,19 +122,43 @@ private fun PlaybackCapsuleContent(context: Context) {
                 ) {
                     if (showArtwork) {
                         WidgetArtwork(
-                            artPath = state.artPath, context = context, contentDescription = null,
-                            targetSize = artworkSize, cornerRadius = artworkSize / 2,
-                            palette = palette, modifier = GlanceModifier.size(artworkSize), circular = true,
+                            artPath = state.artPath,
+                            context = context,
+                            contentDescription = null,
+                            targetSize = artworkSize,
+                            cornerRadius = 0.dp,
+                            palette = palette,
+                            frameStyle = FrameStyle.SCOUTX_SQUARE,
+                            modifier = GlanceModifier.size(artworkSize),
                         )
                         Spacer(GlanceModifier.width(10.dp))
                     }
-                    WidgetTrackInfo(
-                        state, palette, GlanceModifier.defaultWeight(), titleSize = 14,
-                        showArtist = size.height - 16.dp >= 40.dp * textScale,
-                    )
+                    Column(modifier = GlanceModifier.defaultWeight()) {
+                        Text(
+                            text = "ARCHIVETUNE //",
+                            style =
+                                TextStyle(
+                                    color = palette.secondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            maxLines = 1,
+                        )
+                        WidgetTrackInfo(
+                            state = state,
+                            palette = palette,
+                            titleSize = 14,
+                            showArtist = size.height - 16.dp >= 44.dp * textScale,
+                        )
+                    }
                     if (state.isAvailable) {
                         Spacer(GlanceModifier.width(8.dp))
-                        WidgetPlayPauseButton(state, palette, context)
+                        WidgetPlayPauseButton(
+                            state = state,
+                            palette = palette,
+                            context = context,
+                            useMintAccent = true,
+                        )
                     }
                 }
             }

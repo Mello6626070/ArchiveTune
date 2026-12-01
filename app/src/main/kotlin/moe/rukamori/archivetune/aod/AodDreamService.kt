@@ -106,12 +106,12 @@ class AodDreamService :
         serviceScope.launch {
             val isAodEnabled =
                 try {
-                    dataStore.data.first()[AodModeEnabledKey] ?: false
+                    dataStore.data.first()[AodModeEnabledKey] ?: true
                 } catch (cancellation: CancellationException) {
                     throw cancellation
                 } catch (throwable: Throwable) {
                     reportException(throwable)
-                    false
+                    true
                 }
             if (!isAodEnabled) {
                 finish()

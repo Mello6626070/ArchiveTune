@@ -99,11 +99,7 @@ private fun ModuleSettingsContent(state: ModuleSettingsState, onAction: (ModuleS
     }
     val onBack = remember(onAction) { { onAction(ModuleSettingsAction.Back) } }
     val onAdd = remember(onAction) { { onAction(ModuleSettingsAction.Add) } }
-    val scrollBehavior = key(model?.page, model?.module?.row?.id, model?.catalog?.row?.id) {
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    }
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
@@ -119,7 +115,6 @@ private fun ModuleSettingsContent(state: ModuleSettingsState, onAction: (ModuleS
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
-                scrollBehavior = scrollBehavior,
                 navigationIcon = { FilledTonalIconButton(onClick = onBack) { Icon(painterResource(R.drawable.arrow_back), stringResource(R.string.modules_back)) } },
                 actions = {
                     if (model != null && model.page == ModuleSettingsPage.HOME) {

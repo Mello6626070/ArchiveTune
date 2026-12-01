@@ -10,9 +10,11 @@ package moe.rukamori.archivetune.widget
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -33,6 +35,9 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
 import moe.rukamori.archivetune.R
 
 class PlaybackCommandWidget : GlanceAppWidget() {
@@ -54,44 +59,81 @@ private fun PlaybackCommandContent(context: Context) {
     val state = currentState<Preferences>().toWidgetPlaybackState(context)
     val size = LocalSize.current
     val textScale = context.resources.configuration.fontScale.coerceAtLeast(1f)
-    val padding = if (size.width < 240.dp) 8.dp else 12.dp
+    val padding = if (size.width < 240.dp) 8.dp else 10.dp
     val showMetadata = size.height >= padding * 2 + 56.dp + 24.dp * textScale
     val showArtist = size.height >= padding * 2 + 72.dp + 44.dp * textScale
     val largeControls = size.height >= 176.dp + 48.dp * textScale
 
     WidgetTheme(state.dominantColor) { palette ->
         Column(
-            modifier = GlanceModifier.fillMaxSize().background(palette.surface)
-                .cornerRadius(20.dp).clickable(openArchiveTuneAction(context)).padding(padding),
+            modifier =
+                GlanceModifier
+                    .fillMaxSize()
+                    .background(ImageProvider(R.drawable.widget_watchdogs_panel_bg))
+                    .cornerRadius(2.dp)
+                    .clickable(openArchiveTuneAction(context))
+                    .padding(padding),
         ) {
             if (!state.isAvailable) {
+                Text(
+                    text = "[CMD // STANDBY]",
+                    style = TextStyle(color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                )
+                Spacer(GlanceModifier.height(4.dp))
                 WidgetTrackInfo(
-                    state, palette, GlanceModifier.fillMaxSize(),
+                    state,
+                    palette,
+                    GlanceModifier.fillMaxSize(),
                     titleLines = if (size.height >= 100.dp * textScale) 2 else 1,
                 )
             } else {
                 if (showMetadata) {
-                    WidgetTrackInfo(
-                        state, palette, GlanceModifier.fillMaxWidth(),
-                        titleSize = if (showArtist) 16 else 14, showArtist = showArtist,
-                    )
-                    Spacer(GlanceModifier.height(8.dp))
+                    Column(
+                        modifier =
+                            GlanceModifier
+                                .fillMaxWidth()
+                                .background(palette.artworkFallback)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = "[CMD // TRANSPORT]",
+                            style = TextStyle(color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                        )
+                        WidgetTrackInfo(
+                            state,
+                            palette,
+                            GlanceModifier.fillMaxWidth(),
+                            titleSize = if (showArtist) 15 else 13,
+                            showArtist = showArtist,
+                        )
+                    }
+                    Spacer(GlanceModifier.height(6.dp))
                 }
                 if (largeControls) {
                     WidgetPlaybackProgress(state, palette)
-                    Spacer(GlanceModifier.height(12.dp))
+                    Spacer(GlanceModifier.height(8.dp))
                     Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                         Column(modifier = GlanceModifier.width(56.dp).fillMaxHeight()) {
                             Box(
-                                modifier = GlanceModifier.fillMaxWidth().defaultWeight()
-                                    .background(palette.secondaryContainer).cornerRadius(12.dp),
+                                modifier =
+                                    GlanceModifier
+                                        .fillMaxWidth()
+                                        .defaultWeight()
+                                        .background(ImageProvider(R.drawable.widget_watchdogs_elevated_bg))
+                                        .cornerRadius(2.dp),
                             ) {
                                 WidgetSkipButton(false, palette, context, GlanceModifier.fillMaxSize())
                             }
-                            Spacer(GlanceModifier.height(8.dp))
+                            Spacer(GlanceModifier.height(6.dp))
                             Box(
-                                modifier = GlanceModifier.fillMaxWidth().defaultWeight()
-                                    .background(palette.secondaryContainer).cornerRadius(12.dp),
+                                modifier =
+                                    GlanceModifier
+                                        .fillMaxWidth()
+                                        .defaultWeight()
+                                        .background(ImageProvider(R.drawable.widget_watchdogs_elevated_bg))
+                                        .cornerRadius(2.dp),
                             ) {
                                 WidgetSkipButton(true, palette, context, GlanceModifier.fillMaxSize())
                             }
@@ -102,8 +144,10 @@ private fun PlaybackCommandContent(context: Context) {
                             action = playPauseAction(),
                             icon = if (state.isPlaying) R.drawable.pause else R.drawable.play,
                             contentDescription = context.getString(if (state.isPlaying) R.string.widget_pause else R.string.play),
-                            backgroundColor = palette.primary, contentColor = palette.onPrimary,
-                            cornerRadius = 16.dp, iconSize = 48.dp,
+                            backgroundColor = palette.primary,
+                            contentColor = palette.onPrimary,
+                            cornerRadius = 2.dp,
+                            iconSize = 44.dp,
                         )
                     }
                 } else {
@@ -112,16 +156,25 @@ private fun PlaybackCommandContent(context: Context) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Row(
-                            modifier = GlanceModifier.fillMaxWidth().height(48.dp)
-                                .background(palette.secondaryContainer).cornerRadius(12.dp),
+                            modifier =
+                                GlanceModifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                                    .background(ImageProvider(R.drawable.widget_watchdogs_elevated_bg))
+                                    .cornerRadius(2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            WidgetSkipButton(false, palette, context, GlanceModifier.defaultWeight().height(48.dp))
+                            WidgetSkipButton(false, palette, context, GlanceModifier.defaultWeight().height(44.dp))
+                            Spacer(GlanceModifier.width(4.dp))
                             WidgetPlayPauseButton(
-                                state, palette, context,
-                                GlanceModifier.defaultWeight().height(48.dp), cornerRadius = 12.dp,
+                                state,
+                                palette,
+                                context,
+                                GlanceModifier.defaultWeight().height(44.dp),
+                                cornerRadius = 2.dp,
                             )
-                            WidgetSkipButton(true, palette, context, GlanceModifier.defaultWeight().height(48.dp))
+                            Spacer(GlanceModifier.width(4.dp))
+                            WidgetSkipButton(true, palette, context, GlanceModifier.defaultWeight().height(44.dp))
                         }
                     }
                 }

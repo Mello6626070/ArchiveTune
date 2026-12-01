@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -34,6 +35,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import moe.rukamori.archivetune.R
 
 class NowPlayingCardWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
@@ -58,88 +60,162 @@ private fun NowPlayingCardContent(context: Context) {
     val stacked = !split && size.height >= 200.dp + 56.dp * textScale
     val compactTransport = state.isAvailable && size.height >= 92.dp + 44.dp * textScale
     val compactProgress = state.isAvailable && size.height >= 100.dp
-    val compactTextHeight = size.height - 16.dp -
-        (if (compactTransport) 56.dp else 0.dp) - (if (compactProgress) 12.dp else 0.dp)
+    val compactTextHeight =
+        size.height - 36.dp -
+            (if (compactTransport) 52.dp else 0.dp) - (if (compactProgress) 12.dp else 0.dp)
 
     WidgetTheme(state.dominantColor) { palette ->
-        Box(
-            modifier = GlanceModifier.fillMaxSize().background(palette.surface)
-                .cornerRadius(28.dp).clickable(openArchiveTuneAction(context)),
+        Column(
+            modifier =
+                GlanceModifier
+                    .fillMaxSize()
+                    .background(ImageProvider(R.drawable.widget_watchdogs_panel_bg))
+                    .cornerRadius(2.dp)
+                    .clickable(openArchiveTuneAction(context)),
         ) {
+            WidgetHudHeaderStrip(
+                label = "NOW PLAYING // PROFILER",
+                statusTag = if (state.isPlaying) "[LIVE]" else "[IDLE]",
+                palette = palette,
+                accentMint = state.isPlaying,
+            )
             when {
                 split -> {
-                    val artworkWidth = minOf(size.height, size.width * 0.38f, size.width - 180.dp)
-                    Row(modifier = GlanceModifier.fillMaxSize()) {
+                    val artworkWidth = minOf(size.height - 20.dp, size.width * 0.38f, size.width - 180.dp)
+                    Row(
+                        modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         WidgetArtwork(
-                            artPath = state.artPath, context = context, contentDescription = null,
-                            targetSize = maxOf(artworkWidth, size.height), cornerRadius = 0.dp,
+                            artPath = state.artPath,
+                            context = context,
+                            contentDescription = null,
+                            targetSize = maxOf(artworkWidth, 64.dp),
+                            cornerRadius = 0.dp,
                             palette = palette,
+                            frameStyle = FrameStyle.SCOUTX_SQUARE,
                             modifier = GlanceModifier.width(artworkWidth).fillMaxHeight(),
                         )
+                        Spacer(GlanceModifier.width(8.dp))
                         Column(
-                            modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(12.dp),
+                            modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                         ) {
-                            WidgetTrackInfo(
-                                state, palette, GlanceModifier.defaultWeight().fillMaxWidth(),
-                                titleLines = if (size.height >= 136.dp + 64.dp * textScale) 2 else 1,
-                            )
+                            Box(
+                                modifier =
+                                    GlanceModifier
+                                        .fillMaxWidth()
+                                        .defaultWeight()
+                                        .background(palette.scoutXSurface)
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                WidgetTrackInfo(
+                                    state = state,
+                                    palette = palette,
+                                    modifier = GlanceModifier.fillMaxWidth(),
+                                    titleSize = 14,
+                                    titleLines = if (size.height >= 144.dp + 56.dp * textScale) 2 else 1,
+                                    onLightScoutXSurface = true,
+                                )
+                            }
                             if (state.isAvailable) {
-                                Spacer(GlanceModifier.height(8.dp))
+                                Spacer(GlanceModifier.height(6.dp))
                                 WidgetPlaybackProgress(state, palette)
-                                Spacer(GlanceModifier.height(8.dp))
+                                Spacer(GlanceModifier.height(6.dp))
                                 WidgetTransportControls(state, palette, context, GlanceModifier.fillMaxWidth())
                             }
                         }
                     }
                 }
                 stacked -> {
-                    val artworkHeight = size.height - (96.dp + 56.dp * textScale)
-                    Column(modifier = GlanceModifier.fillMaxSize()) {
+                    val artworkHeight = (size.height - (124.dp + 56.dp * textScale)).coerceAtLeast(64.dp)
+                    Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(8.dp)) {
                         WidgetArtwork(
-                            artPath = state.artPath, context = context, contentDescription = null,
-                            targetSize = maxOf(size.width, artworkHeight), cornerRadius = 0.dp,
+                            artPath = state.artPath,
+                            context = context,
+                            contentDescription = null,
+                            targetSize = maxOf(size.width, artworkHeight),
+                            cornerRadius = 0.dp,
                             palette = palette,
+                            frameStyle = FrameStyle.SCOUTX_SQUARE,
                             modifier = GlanceModifier.fillMaxWidth().height(artworkHeight),
                         )
-                        Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(12.dp)) {
-                            WidgetTrackInfo(state, palette, GlanceModifier.defaultWeight().fillMaxWidth())
-                            if (state.isAvailable) {
-                                WidgetPlaybackProgress(state, palette)
-                                Spacer(GlanceModifier.height(8.dp))
-                                WidgetTransportControls(state, palette, context, GlanceModifier.fillMaxWidth())
-                            }
+                        Spacer(GlanceModifier.height(6.dp))
+                        Box(
+                            modifier =
+                                GlanceModifier
+                                    .fillMaxWidth()
+                                    .defaultWeight()
+                                    .background(palette.scoutXSurface)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            WidgetTrackInfo(
+                                state = state,
+                                palette = palette,
+                                modifier = GlanceModifier.fillMaxWidth(),
+                                onLightScoutXSurface = true,
+                            )
+                        }
+                        if (state.isAvailable) {
+                            Spacer(GlanceModifier.height(6.dp))
+                            WidgetPlaybackProgress(state, palette)
+                            Spacer(GlanceModifier.height(6.dp))
+                            WidgetTransportControls(state, palette, context, GlanceModifier.fillMaxWidth())
                         }
                     }
                 }
                 else -> {
-                    Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Column(
+                        modifier =
+                            GlanceModifier
+                                .fillMaxWidth()
+                                .defaultWeight()
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
                         Row(
                             modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (size.width >= 240.dp) {
                                 WidgetArtwork(
-                                    artPath = state.artPath, context = context, contentDescription = null,
-                                    targetSize = 48.dp, cornerRadius = 8.dp,
-                                    palette = palette, modifier = GlanceModifier.size(48.dp),
+                                    artPath = state.artPath,
+                                    context = context,
+                                    contentDescription = null,
+                                    targetSize = 44.dp,
+                                    cornerRadius = 0.dp,
+                                    palette = palette,
+                                    frameStyle = FrameStyle.SCOUTX_SQUARE,
+                                    modifier = GlanceModifier.size(44.dp),
                                 )
-                                Spacer(GlanceModifier.width(12.dp))
+                                Spacer(GlanceModifier.width(8.dp))
                             }
-                            WidgetTrackInfo(
-                                state, palette, GlanceModifier.defaultWeight(), titleSize = 14,
-                                showArtist = compactTextHeight >= 40.dp * textScale,
-                            )
+                            Box(
+                                modifier =
+                                    GlanceModifier
+                                        .defaultWeight()
+                                        .background(palette.scoutXSurface)
+                                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                            ) {
+                                WidgetTrackInfo(
+                                    state = state,
+                                    palette = palette,
+                                    titleSize = 13,
+                                    showArtist = compactTextHeight >= 36.dp * textScale,
+                                    onLightScoutXSurface = true,
+                                )
+                            }
                             if (state.isAvailable && !compactTransport) {
                                 Spacer(GlanceModifier.width(8.dp))
-                                WidgetPlayPauseButton(state, palette, context, cornerRadius = 12.dp)
+                                WidgetPlayPauseButton(state, palette, context)
                             }
                         }
                         if (compactTransport) {
-                            Spacer(GlanceModifier.height(8.dp))
+                            Spacer(GlanceModifier.height(6.dp))
                             WidgetTransportControls(state, palette, context, GlanceModifier.fillMaxWidth())
                         }
                         if (compactProgress) {
-                            Spacer(GlanceModifier.height(8.dp))
+                            Spacer(GlanceModifier.height(6.dp))
                             WidgetPlaybackProgress(state, palette)
                         }
                     }

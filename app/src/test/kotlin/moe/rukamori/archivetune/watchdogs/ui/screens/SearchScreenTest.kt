@@ -1,10 +1,13 @@
 package moe.rukamori.archivetune.watchdogs.ui.screens
 
+import moe.rukamori.archivetune.innertube.models.BrowseEndpoint
+import moe.rukamori.archivetune.innertube.pages.MoodAndGenres
 import moe.rukamori.archivetune.watchdogs.data.AlbumSummary
 import moe.rukamori.archivetune.watchdogs.data.ArtistSummary
 import moe.rukamori.archivetune.watchdogs.data.PlaylistSummary
 import moe.rukamori.archivetune.watchdogs.data.PodcastSummary
 import moe.rukamori.archivetune.watchdogs.data.TrackEntity
+import moe.rukamori.archivetune.watchdogs.ui.WatchDogsSearchDiscoveryState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -120,6 +123,67 @@ class SearchScreenTest {
             assertFalse(card.sourceLabel.contains("DedSec", ignoreCase = true))
             assertFalse(card.sourceLabel.contains("ctOS", ignoreCase = true))
         }
+    }
+
+    @Test
+    fun searchIdleTabsAndSectionPlan_exposeShortcutsExploreAndSuggestions() {
+        assertEquals(
+            listOf("Shortcuts", "Explore", "Suggestions"),
+            SearchIdleTab.entries.map { it.label },
+        )
+
+        val emptyDiscovery = WatchDogsSearchDiscoveryState()
+        val loadingDiscovery = WatchDogsSearchDiscoveryState(isLoading = true)
+        val errorDiscovery = WatchDogsSearchDiscoveryState(errorMessage = "Network error")
+        val populatedDiscovery = WatchDogsSearchDiscoveryState(
+            moodAndGenres = listOf(
+                MoodAndGenres.Item(
+                    title = "Electronic",
+                    stripeColor = 1L,
+                    endpoint = BrowseEndpoint("FEmusic_moods", "elec"),
+                ),
+            ),
+            suggestedSongs = listOf(sampleTrack(1L, "Veridis Quo", "Daft Punk", isLocal = false, mime = "audio/opus")),
+            suggestedArtists = listOf(ArtistSummary("Daft Punk", 0, archiveId = "UC_daft")),
+            trendingAlbums = listOf(AlbumSummary(10L, "Discovery", "Daft Punk", 14, archiveId = "MPREb_10")),
+        )
+
+        assertEquals(
+            SearchDiscoveryViewMode.CONTENT,
+            resolveSearchDiscoveryViewMode(SearchIdleTab.SHORTCUTS, emptyDiscovery),
+        )
+        assertEquals(
+            SearchDiscoveryViewMode.LOADING,
+            resolveSearchDiscoveryViewMode(SearchIdleTab.EXPLORE, loadingDiscovery),
+        )
+        assertEquals(
+            SearchDiscoveryViewMode.ERROR,
+            resolveSearchDiscoveryViewMode(SearchIdleTab.SUGGESTIONS, errorDiscovery),
+        )
+        assertEquals(
+            SearchDiscoveryViewMode.EMPTY,
+            resolveSearchDiscoveryViewMode(SearchIdleTab.EXPLORE, emptyDiscovery),
+        )
+        assertEquals(
+            SearchDiscoveryViewMode.CONTENT,
+            resolveSearchDiscoveryViewMode(SearchIdleTab.EXPLORE, populatedDiscovery),
+        )
+        assertEquals(
+            SearchDiscoveryViewMode.CONTENT,
+            resolveSearchDiscoveryViewMode(SearchIdleTab.SUGGESTIONS, populatedDiscovery),
+        )
+    }
+
+    @Test
+    fun buildMoodGenreBrowseRoute_encodesBrowseIdAndOptionalParams() {
+        assertEquals(
+            "youtube_browse/FEmusic_moods?params=abc%20123",
+            buildMoodGenreBrowseRoute(BrowseEndpoint("FEmusic_moods", "abc 123")),
+        )
+        assertEquals(
+            "youtube_browse/FEmusic_charts",
+            buildMoodGenreBrowseRoute(BrowseEndpoint("FEmusic_charts", null)),
+        )
     }
 
     private fun sampleTrack(

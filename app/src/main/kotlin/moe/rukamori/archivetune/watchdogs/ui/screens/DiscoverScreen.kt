@@ -1,6 +1,7 @@
 package moe.rukamori.archivetune.watchdogs.ui.screens
 
 import android.content.ContentUris
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -20,10 +22,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -169,6 +174,65 @@ fun selectDiscoverFeedTracks(
                 .sortedByDescending { it.playCount }
     }
 
+data class DiscoverTabSectionPlan(
+    val showBentoLauncher: Boolean,
+    val showMixCards: Boolean,
+    val showFreshDrops: Boolean,
+    val showTopVideos: Boolean,
+    val showTrackRanks: Boolean,
+    val feedHeaderTitle: String,
+    val primaryTracks: List<TrackEntity>,
+)
+
+fun buildDiscoverTabPlan(
+    subTab: DiscoverSubTab,
+    quickPickTracks: List<TrackEntity>,
+    forYouTracks: List<TrackEntity>,
+    chartTracks: List<TrackEntity>,
+    chartVideoTracks: List<TrackEntity>,
+    ytFeedTracks: List<TrackEntity>,
+    allSongs: List<TrackEntity>,
+    newReleaseAlbums: List<AlbumSummary>,
+): DiscoverTabSectionPlan =
+    when (subTab) {
+        DiscoverSubTab.QUICK_PICKS -> DiscoverTabSectionPlan(
+            showBentoLauncher = true,
+            showMixCards = false,
+            showFreshDrops = false,
+            showTopVideos = false,
+            showTrackRanks = false,
+            feedHeaderTitle = "QUICK PICKS RADIO FEED",
+            primaryTracks = quickPickTracks
+                .ifEmpty { ytFeedTracks }
+                .ifEmpty { allSongs },
+        )
+
+        DiscoverSubTab.FOR_YOU -> DiscoverTabSectionPlan(
+            showBentoLauncher = false,
+            showMixCards = true,
+            showFreshDrops = newReleaseAlbums.isNotEmpty(),
+            showTopVideos = false,
+            showTrackRanks = false,
+            feedHeaderTitle = "FOR YOU MIXES & FAVORITES",
+            primaryTracks = forYouTracks
+                .ifEmpty { selectDiscoverFeedTracks(DiscoverSubTab.FOR_YOU, ytFeedTracks, allSongs) },
+        )
+
+        DiscoverSubTab.CHARTS -> DiscoverTabSectionPlan(
+            showBentoLauncher = false,
+            showMixCards = false,
+            showFreshDrops = false,
+            showTopVideos = chartVideoTracks.isNotEmpty(),
+            showTrackRanks = true,
+            feedHeaderTitle = "TOP CHARTS & TRENDING",
+            primaryTracks = chartTracks
+                .ifEmpty { selectDiscoverFeedTracks(DiscoverSubTab.CHARTS, ytFeedTracks, allSongs) },
+        )
+    }
+
+fun formatChartRankBadge(rank: Int): String =
+    "#${rank.coerceAtLeast(1).toString().padStart(2, '0')}"
+
 @Composable
 fun DiscoverScreen(
     ytFeedTracks: List<TrackEntity>,
@@ -185,14 +249,34 @@ fun DiscoverScreen(
     onOpenTogether: () -> Unit,
     onOpenRecognize: () -> Unit,
     modifier: Modifier = Modifier,
+    quickPickTracks: List<TrackEntity> = emptyList(),
+    forYouTracks: List<TrackEntity> = emptyList(),
+    chartTracks: List<TrackEntity> = emptyList(),
+    chartVideoTracks: List<TrackEntity> = emptyList(),
+    newReleaseAlbums: List<AlbumSummary> = emptyList(),
+    isDiscoverLoading: Boolean = false,
+    discoverError: String? = null,
+    onOpenCharts: () -> Unit = {},
+    onOpenNewReleases: () -> Unit = {},
+    onRetryDiscover: () -> Unit = {},
 ) {
     var selectedSubTab by rememberSaveable { mutableStateOf(DiscoverSubTab.QUICK_PICKS) }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(selectedSubTab) {
+        listState.scrollToItem(0)
+    }
 
     val playedCount = remember(allSongs) { allSongs.count { it.playCount > 0 } }
     val likedCount = remember(allSongs) { allSongs.count { it.isFavorite } }
-    val totalFeedCount = remember(ytFeedTracks, allSongs) { (ytFeedTracks.size + allSongs.size).coerceAtLeast(1) }
+    val totalFeedCount = remember(ytFeedTracks, allSongs, quickPickTracks) {
+        (quickPickTracks.size + ytFeedTracks.size + allSongs.size).coerceAtLeast(1)
+    }
 
-    val mediaCards = remember(ytFeedPlaylists, ytFeedAlbums, playlists, albums, activeTrackArchiveId) {
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val cardColumns = if (isLandscape) 3 else 2
+
+    val mediaCards = remember(ytFeedPlaylists, ytFeedAlbums, playlists, albums) {
         buildDiscoverMediaCards(
             ytPlaylists = ytFeedPlaylists,
             ytAlbums = ytFeedAlbums,
@@ -201,10 +285,54 @@ fun DiscoverScreen(
             activeId = null,
         ).take(8)
     }
-    val cardRows = remember(mediaCards) { mediaCards.chunked(2) }
-    val feedTracks = remember(selectedSubTab, ytFeedTracks, allSongs) {
-        selectDiscoverFeedTracks(selectedSubTab, ytFeedTracks, allSongs).take(24)
+    val cardRows = remember(mediaCards, cardColumns) { mediaCards.chunked(cardColumns) }
+
+    val freshDropCards = remember(newReleaseAlbums) {
+        newReleaseAlbums.take(6).mapIndexed { idx, album ->
+            DiscoverMediaCardModel(
+                id = "fresh_${album.archiveId}",
+                title = album.album,
+                metricBadge = album.year?.toString() ?: album.artist.ifBlank { "Album" },
+                kindBadge = "FRESH",
+                thumbnailUrl = album.thumbnailUrl,
+                fallbackAlbumId = album.albumId,
+                isHighlighted = idx == 0,
+                sourceAlbum = album,
+            )
+        }
     }
+    val freshDropRows = remember(freshDropCards, cardColumns) { freshDropCards.chunked(cardColumns) }
+
+    val tabPlan = remember(
+        selectedSubTab,
+        quickPickTracks,
+        forYouTracks,
+        chartTracks,
+        chartVideoTracks,
+        ytFeedTracks,
+        allSongs,
+        newReleaseAlbums,
+    ) {
+        buildDiscoverTabPlan(
+            subTab = selectedSubTab,
+            quickPickTracks = quickPickTracks,
+            forYouTracks = forYouTracks,
+            chartTracks = chartTracks,
+            chartVideoTracks = chartVideoTracks,
+            ytFeedTracks = ytFeedTracks,
+            allSongs = allSongs,
+            newReleaseAlbums = newReleaseAlbums,
+        )
+    }
+    val feedTracks = remember(tabPlan) { tabPlan.primaryTracks.take(24) }
+    val chartVideos = remember(chartVideoTracks) { chartVideoTracks.take(12) }
+
+    val hasAnyContentForTab =
+        tabPlan.showBentoLauncher ||
+            feedTracks.isNotEmpty() ||
+            (tabPlan.showMixCards && cardRows.isNotEmpty()) ||
+            (tabPlan.showFreshDrops && freshDropRows.isNotEmpty()) ||
+            (tabPlan.showTopVideos && chartVideos.isNotEmpty())
 
     Column(modifier = modifier.fillMaxSize()) {
         DiscoverHeaderBlock(
@@ -216,6 +344,7 @@ fun DiscoverScreen(
         )
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -223,92 +352,255 @@ fun DiscoverScreen(
             contentPadding = PaddingValues(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item(key = "quick_access_bento") {
-                DiscoverBentoLauncherSection(
-                    onPlaySpeedDial = {
-                        val pool = feedTracks.ifEmpty { allSongs }
-                        if (pool.isNotEmpty()) onPlayTracks(pool, 0)
-                    },
-                    onOpenCharts = { selectedSubTab = DiscoverSubTab.CHARTS },
-                    onOpenMoods = onOpenMoods,
-                    onOpenNewReleases = { selectedSubTab = DiscoverSubTab.FOR_YOU },
-                    onOpenTogether = onOpenTogether,
-                    onOpenRecognize = onOpenRecognize,
-                )
+            if (isDiscoverLoading && !hasAnyContentForTab) {
+                item(key = "discover_loading") {
+                    DiscoverStatusCard(
+                        title = "SYNCING AUDIO FEED...",
+                        subtitle = "Fetching recommendations, charts, and fresh drops",
+                        actionLabel = null,
+                        onAction = null,
+                    )
+                }
+            } else if (discoverError != null && !hasAnyContentForTab) {
+                item(key = "discover_error") {
+                    DiscoverStatusCard(
+                        title = discoverError,
+                        subtitle = "Check network status or retry feed sync",
+                        actionLabel = "RETRY",
+                        onAction = onRetryDiscover,
+                    )
+                }
             }
 
-            if (cardRows.isNotEmpty()) {
+            if (tabPlan.showBentoLauncher) {
+                item(key = "quick_access_bento") {
+                    DiscoverBentoLauncherSection(
+                        onPlaySpeedDial = {
+                            val pool = feedTracks.ifEmpty { allSongs }
+                            if (pool.isNotEmpty()) onPlayTracks(pool, 0)
+                        },
+                        onOpenCharts = onOpenCharts,
+                        onOpenMoods = onOpenMoods,
+                        onOpenNewReleases = onOpenNewReleases,
+                        onOpenTogether = onOpenTogether,
+                        onOpenRecognize = onOpenRecognize,
+                    )
+                }
+            }
+
+            if (tabPlan.showMixCards && cardRows.isNotEmpty()) {
                 item(key = "mixes_header") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "KEEP LISTENING & MIXES",
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = WatchDogsTokens.CtOsCyan,
-                        )
-                        Text(
-                            text = "MIXES & ALBUMS",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 9.sp,
-                            color = WatchDogsTokens.OnSurfaceMuted,
-                        )
-                    }
+                    DiscoverSectionHeaderRow(
+                        title = "KEEP LISTENING & MIXES",
+                        trailingLabel = "MIXES & ALBUMS",
+                    )
                 }
 
                 items(cardRows, key = { row -> row.joinToString("_") { it.id } }) { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        pair.forEach { card ->
-                            DiscoverMediaCard(
-                                card = card,
-                                onClick = {
-                                    when {
-                                        card.sourceAlbum != null -> onOpenAlbum(card.sourceAlbum)
-                                        card.sourcePlaylist != null -> onOpenPlaylist(card.sourcePlaylist)
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        if (pair.size == 1) {
-                            Box(modifier = Modifier.weight(1f))
-                        }
-                    }
+                    DiscoverMediaCardRow(
+                        pair = pair,
+                        columns = cardColumns,
+                        onOpenAlbum = onOpenAlbum,
+                        onOpenPlaylist = onOpenPlaylist,
+                    )
                 }
             }
 
             if (feedTracks.isNotEmpty()) {
-                item(key = "track_feed_header") {
-                    Text(
-                        text = when (selectedSubTab) {
-                            DiscoverSubTab.QUICK_PICKS -> "QUICK PICKS RADIO FEED"
-                            DiscoverSubTab.FOR_YOU -> "FOR YOU MIXES"
-                            DiscoverSubTab.CHARTS -> "TOP CHARTS"
-                        },
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        color = WatchDogsTokens.CtOsCyan,
+                item(key = "track_feed_header_${selectedSubTab.name}") {
+                    DiscoverSectionHeaderRow(
+                        title = tabPlan.feedHeaderTitle,
+                        trailingLabel = if (selectedSubTab == DiscoverSubTab.CHARTS) "FULL CHARTS >" else null,
+                        onTrailingClick = if (selectedSubTab == DiscoverSubTab.CHARTS) onOpenCharts else null,
                     )
                 }
 
-                items(feedTracks.size, key = { idx -> feedTracks[idx].archiveId }) { index ->
+                items(
+                    count = feedTracks.size,
+                    key = { idx -> "${selectedSubTab.name}_${feedTracks[idx].archiveId}" },
+                ) { index ->
                     val track = feedTracks[index]
                     DiscoverTrackFeedRow(
                         track = track,
                         isActive = (activeTrackArchiveId != null && track.archiveId == activeTrackArchiveId) ||
                             (activeTrackArchiveId == null && index == 0),
                         popularityFraction = ((feedTracks.size - index).toFloat() / feedTracks.size.coerceAtLeast(1)).coerceIn(0.25f, 0.92f),
+                        rankBadge = if (tabPlan.showTrackRanks) formatChartRankBadge(index + 1) else null,
                         onClick = { onPlayTracks(feedTracks, index) },
                     )
                 }
+            } else if (!tabPlan.showBentoLauncher && !isDiscoverLoading && discoverError == null) {
+                item(key = "discover_empty_${selectedSubTab.name}") {
+                    DiscoverStatusCard(
+                        title = "NO ${selectedSubTab.label.uppercase()} ITEMS LOADED",
+                        subtitle = "Retry sync or check local audio permissions",
+                        actionLabel = "RETRY",
+                        onAction = onRetryDiscover,
+                    )
+                }
+            }
+
+            if (tabPlan.showFreshDrops && freshDropRows.isNotEmpty()) {
+                item(key = "fresh_drops_header") {
+                    DiscoverSectionHeaderRow(
+                        title = "FRESH DROPS",
+                        trailingLabel = "VIEW ALL >",
+                        onTrailingClick = onOpenNewReleases,
+                    )
+                }
+
+                items(freshDropRows, key = { row -> row.joinToString("_") { it.id } }) { pair ->
+                    DiscoverMediaCardRow(
+                        pair = pair,
+                        columns = cardColumns,
+                        onOpenAlbum = onOpenAlbum,
+                        onOpenPlaylist = onOpenPlaylist,
+                    )
+                }
+            }
+
+            if (tabPlan.showTopVideos && chartVideos.isNotEmpty()) {
+                item(key = "chart_videos_header") {
+                    DiscoverSectionHeaderRow(
+                        title = "TOP MUSIC VIDEOS",
+                        trailingLabel = "${chartVideos.size} VIDEOS",
+                    )
+                }
+
+                items(
+                    count = chartVideos.size,
+                    key = { idx -> "video_${chartVideos[idx].archiveId}" },
+                ) { index ->
+                    val video = chartVideos[index]
+                    DiscoverTrackFeedRow(
+                        track = video,
+                        isActive = activeTrackArchiveId != null && video.archiveId == activeTrackArchiveId,
+                        popularityFraction = ((chartVideos.size - index).toFloat() / chartVideos.size.coerceAtLeast(1)).coerceIn(0.25f, 0.92f),
+                        rankBadge = "VID",
+                        onClick = { onPlayTracks(chartVideos, index) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscoverSectionHeaderRow(
+    title: String,
+    trailingLabel: String? = null,
+    onTrailingClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            color = WatchDogsTokens.CtOsCyan,
+        )
+        if (!trailingLabel.isNullOrBlank()) {
+            Text(
+                text = trailingLabel,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = if (onTrailingClick != null) FontWeight.Bold else FontWeight.Normal,
+                fontSize = 9.sp,
+                color = if (onTrailingClick != null) WatchDogsTokens.CtOsCyan else WatchDogsTokens.OnSurfaceMuted,
+                modifier = if (onTrailingClick != null) {
+                    Modifier
+                        .clickable(onClick = onTrailingClick)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                } else {
+                    Modifier
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun DiscoverMediaCardRow(
+    pair: List<DiscoverMediaCardModel>,
+    columns: Int = 2,
+    onOpenAlbum: (AlbumSummary) -> Unit,
+    onOpenPlaylist: (PlaylistSummary) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        pair.forEach { card ->
+            DiscoverMediaCard(
+                card = card,
+                onClick = {
+                    when {
+                        card.sourceAlbum != null -> onOpenAlbum(card.sourceAlbum)
+                        card.sourcePlaylist != null -> onOpenPlaylist(card.sourcePlaylist)
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        repeat((columns - pair.size).coerceAtLeast(0)) {
+            Box(modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun DiscoverStatusCard(
+    title: String,
+    subtitle: String,
+    actionLabel: String?,
+    onAction: (() -> Unit)?,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(WatchDogsTokens.PanelFill)
+            .border(1.dp, WatchDogsTokens.BorderStroke)
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = title,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = WatchDogsTokens.HudWhite,
+            )
+            Text(
+                text = subtitle,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp,
+                color = WatchDogsTokens.OnSurfaceMuted,
+            )
+        }
+        if (!actionLabel.isNullOrBlank() && onAction != null) {
+            Box(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 64.dp, minHeight = 36.dp)
+                    .background(WatchDogsTokens.CtOsCyan)
+                    .clickable(onClick = onAction)
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = actionLabel,
+                    fontFamily = BarlowCondensedFontFamily,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 11.sp,
+                    color = WatchDogsTokens.DarkInk,
+                )
             }
         }
     }
@@ -432,13 +724,14 @@ private fun DiscoverBentoLauncherSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp),
+                .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Column(
                 modifier = Modifier
                     .weight(2f)
                     .fillMaxHeight()
+                    .defaultMinSize(minHeight = 72.dp)
                     .background(WatchDogsTokens.PanelFill.copy(alpha = 0.95f))
                     .border(1.dp, WatchDogsTokens.BorderStroke)
                     .clickable(onClick = onPlaySpeedDial)
@@ -507,13 +800,14 @@ private fun DiscoverBentoLauncherSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
                 modifier = Modifier
                     .weight(2f)
                     .fillMaxHeight()
+                    .defaultMinSize(minHeight = 56.dp)
                     .background(WatchDogsTokens.GridLine)
                     .border(1.dp, WatchDogsTokens.BorderSubtle)
                     .clickable(onClick = onOpenNewReleases)
@@ -704,6 +998,7 @@ private fun DiscoverTrackFeedRow(
     isActive: Boolean,
     popularityFraction: Float,
     onClick: () -> Unit,
+    rankBadge: String? = null,
 ) {
     val bgColor = if (isActive) WatchDogsTokens.HudWhite else WatchDogsTokens.PanelFill
     val borderColor = if (isActive) WatchDogsTokens.HudWhite else WatchDogsTokens.BorderStroke
@@ -731,6 +1026,23 @@ private fun DiscoverTrackFeedRow(
                 contentDescription = track.title,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (!rankBadge.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .background(WatchDogsTokens.DarkInk.copy(alpha = 0.88f))
+                        .border(1.dp, WatchDogsTokens.CtOsCyan)
+                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = rankBadge,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 9.sp,
+                        color = WatchDogsTokens.CtOsCyan,
+                    )
+                }
+            }
         }
         Column(
             modifier = Modifier

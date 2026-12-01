@@ -25,7 +25,7 @@ fun String.asBuildConfigString(): String =
             .replace("\t", "\\t")
     }\""
 
-val fallbackDataServerUrl = "archive-tune-admin-remote.vercel.app"
+val fallbackDataServerUrl = ""
 val dataServerUrl =
     rootProject
         .file("DataServer.txt")
@@ -64,7 +64,7 @@ android {
     compileSdkMinor = 2
 
     defaultConfig {
-    applicationId = "moe.rukamori.archivetune"
+    applicationId = "com.roci.music"
         minSdk = 26
         targetSdk = 37
         versionCode = 142
@@ -109,16 +109,16 @@ android {
             versionName = nightlyVersionName
         }
         buildConfigField("String", "DISTRIBUTION", "\"gms\"")
-        buildConfigField("boolean", "UPDATER_AVAILABLE", "true")
+        buildConfigField("boolean", "UPDATER_AVAILABLE", "false")
 
         val githubOwner =
             System.getenv("GITHUB_OWNER")?.trim()
                 ?: localProperties.getProperty("GITHUB_OWNER")?.trim()
-                ?: "rukamori"
+                ?: ""
         val githubRepo =
             System.getenv("GITHUB_REPO")?.trim()
                 ?: localProperties.getProperty("GITHUB_REPO")?.trim()
-                ?: "ArchiveTune"
+                ?: ""
         buildConfigField("String", "GITHUB_OWNER", githubOwner.asBuildConfigString())
         buildConfigField("String", "GITHUB_REPO", githubRepo.asBuildConfigString())
 
@@ -140,7 +140,7 @@ android {
             dimension = "distribution"
             isDefault = true
             buildConfigField("String", "DISTRIBUTION", "\"gms\"")
-            buildConfigField("boolean", "UPDATER_AVAILABLE", "true")
+            buildConfigField("boolean", "UPDATER_AVAILABLE", "false")
             buildConfigField("String", "DISCORD_APPLICATION_ID", "\"$discordApplicationId\"")
             buildConfigField("long", "DISCORD_APPLICATION_ID_LONG", "${discordApplicationIdLong}L")
             buildConfigField("String", "DISCORD_REDIRECT_SCHEME", "\"$discordRedirectScheme\"")
@@ -149,7 +149,7 @@ android {
         create("foss") {
             dimension = "distribution"
             buildConfigField("String", "DISTRIBUTION", "\"foss\"")
-            buildConfigField("boolean", "UPDATER_AVAILABLE", "true")
+            buildConfigField("boolean", "UPDATER_AVAILABLE", "false")
             buildConfigField("String", "DISCORD_APPLICATION_ID", "\"$discordApplicationId\"")
             buildConfigField("long", "DISCORD_APPLICATION_ID_LONG", "${discordApplicationIdLong}L")
             buildConfigField("String", "DISCORD_REDIRECT_SCHEME", "\"$discordRedirectScheme\"")
@@ -222,6 +222,7 @@ android {
         }
         debug {
             buildConfigField("boolean", "GATEKEEPER_ENABLED", "false")
+            buildConfigField("boolean", "LEAK_CANARY_TOGGLE_AVAILABLE", "true")
             applicationIdSuffix = ".debug"
             isDebuggable = true
         }
@@ -236,6 +237,15 @@ android {
             )
             buildConfigField("boolean", "LEAK_CANARY_TOGGLE_AVAILABLE", "true")
             matchingFallbacks += listOf("release")
+        }
+    }
+
+    sourceSets {
+        getByName("debug") {
+            kotlin.directories.add("src/leakcanary/kotlin")
+        }
+        getByName("nightly") {
+            kotlin.directories.add("src/leakcanary/kotlin")
         }
     }
 
@@ -412,47 +422,6 @@ dependencies {
     implementation("androidx.compose.material3.adaptive:adaptive:1.4.0-alpha03")
     implementation(libs.accompanist.lyrics.ui)
     implementation(libs.accompanist.lyrics.core)
-}
-
-androidComponents {
-    onVariants(selector().all()) { variant ->
-        if (variant.productFlavors.any { (_, flavor) -> flavor == "automotive" }) return@onVariants
-        val capitalizedVariantName =
-            variant.name.replaceFirstChar { character ->
-                if (character.isLowerCase()) character.titlecase() else character.toString()
-            }
-        val generateIconPack =
-            tasks.register<GenerateIconPackTask>("generate${capitalizedVariantName}IconPack") {
-                metadataFile.set(rootProject.layout.projectDirectory.file("IconPack/metadata.json"))
-                svgDirectory.set(rootProject.layout.projectDirectory.dir("IconPack/svg"))
-                applicationId.set(variant.applicationId)
-                targetActivityClassName.set("moe.rukamori.archivetune.MainActivity")
-                resourceOutputDirectory.set(
-                    layout.buildDirectory.dir("generated/iconPack/${variant.name}/res"),
-                )
-                assetOutputDirectory.set(
-                    layout.buildDirectory.dir("generated/iconPack/${variant.name}/assets"),
-                )
-                manifestOutputFile.set(
-                    layout.buildDirectory.file(
-                        "generated/iconPack/${variant.name}/AndroidManifest.xml",
-                    ),
-                )
-            }
-
-        variant.sources.res?.addGeneratedSourceDirectory(
-            generateIconPack,
-            GenerateIconPackTask::resourceOutputDirectory,
-        )
-        variant.sources.assets?.addGeneratedSourceDirectory(
-            generateIconPack,
-            GenerateIconPackTask::assetOutputDirectory,
-        )
-        variant.sources.manifests.addGeneratedManifestFile(
-            generateIconPack,
-            GenerateIconPackTask::manifestOutputFile,
-        )
-    }
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
